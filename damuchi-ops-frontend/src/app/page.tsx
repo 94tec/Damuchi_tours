@@ -6,7 +6,6 @@ import { TourGrid }            from "@/components/tours/tour-grid";
 import { DestinationsStrip }   from "@/components/landing/destinations-strip";
 import { HowItWorks }          from "@/components/landing/how-it-works";
 import { Testimonials }        from "@/components/landing/testimonials";
-import { CtaBandGate }         from "@/components/landing/cta-band-gate";
 import { FloatingEnquiryCta }  from "@/components/landing/floating-enquiry-cta";
 // new
 import { ScrollProgress }      from "@/components/landing/scroll-progress";
@@ -65,7 +64,6 @@ export default function PublicLandingPage() {
                 <div id="how-it-works"> <HowItWorks /></div>
                 <div id="reviews">      <Testimonials /></div>
                 <div id="faq"><FaqSection /></div>
-                <CtaBandGate />
             </main>
 
             <Footer />

@@ -183,7 +183,7 @@ function formatAmount(amount: number, currency: string) {
 
 async function handleDownloadQuotePdf(enquiryId: string, quoteId: string) {
     try {
-        const blob = await enquiryApi.downloadQuotePdf(enquiryId, quoteId, true);
+        const blob = await enquiryApi.downloadQuotePdf(enquiryId, quoteId, false);
 
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement("a");
