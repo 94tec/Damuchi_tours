@@ -297,7 +297,7 @@ export default function MeOverviewPage() {
                     label="Active bookings"
                     value={bookings.length}
                     tone="green"
-                    href="/me/bookings"
+                    href="/me/booking"
                 />
 
                 <StatCard
