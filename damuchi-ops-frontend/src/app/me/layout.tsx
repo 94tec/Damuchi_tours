@@ -33,7 +33,7 @@ const NAV = [
         icon: Inbox,
     },
     {
-        href: "/me/bookings",
+        href: "/me/booking",
         label: "Bookings",
         description: "Manage your adventures",
         icon: CalendarDays,
