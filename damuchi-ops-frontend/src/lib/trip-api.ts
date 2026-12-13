@@ -1,95 +1,96 @@
 /**
- * Trip data layer.
+ * Trip data layer. Every call the booking pages make goes through this file.
  *
- * Every call the booking pages make goes through this file, so if a method on
- * bookingApi / enquiryApi is named differently in your project, this is the
- * only place to change. Methods this file expects:
+ * It talks to the backend through apiClient (same client enquiry-api.ts uses, so
+ * paths are relative to /api). Endpoints used:
  *
- *   bookingApi.myBookingById(id)                 GET  /api/bookings/me/{id}
- *   enquiryApi.myPayments(enquiryId)             GET  customer's payment claims for an enquiry
- *   enquiryApi.submitPayment(enquiryId, payload) POST a payment claim (proof, not payment)
- *   enquiryApi.paymentDetails()                  GET  /api/me/payment-details
+ *   GET  /bookings/me                      existing, via bookingApi.myBookings()
+ *   GET  /bookings/me/{id}                 customer's own booking
+ *   GET  /me/enquiries/{id}/payments       customer-safe payment claims
+ *   POST /me/enquiries/{id}/payments       submit proof of payment
+ *   GET  /me/payment-details               bank / paybill details from server config
  *
- * The other calls (myBookings, myEnquiries, myEnquiryDetail, downloadQuotePdf)
- * already exist; the enquiries pages use them.
+ * myEnquiries, myEnquiryDetail and downloadQuotePdf already exist in enquiry-api.ts.
  */
+import { apiClient } from "@/lib/api-client";
 import { bookingApi } from "@/lib/booking-api";
 import { enquiryApi } from "@/lib/enquiry-api";
 
-import type { EnquiryDetailResponse } from "@/types/enquiry-types";
 import type {
     PaymentDetails,
     PaymentSubmissionView,
     SubmitPaymentPayload,
     TripBooking,
+    TripEnquiryLink,
 } from "@/types/trip-types";
 
 const CLOSED_ENQUIRY_STATUSES = new Set(["CONVERTED", "COMPLETED"]);
 
 export const tripApi = {
-    myBookings(): Promise<TripBooking[]> {
-        return bookingApi.myBookings() as Promise<TripBooking[]>;
+    async myBookings(): Promise<TripBooking[]> {
+        return (await bookingApi.myBookings()) as unknown as TripBooking[];
     },
 
-    booking(id: string): Promise<TripBooking> {
-        return bookingApi.myBookingById(id) as Promise<TripBooking>;
+    async booking(id: string): Promise<TripBooking> {
+        const response = await apiClient.get<TripBooking>(`/bookings/me/${id}`);
+        return response.data;
     },
 
     /**
      * Finds the enquiry a booking came from; payments and the accepted quote
      * hang off the enquiry.
      *
-     * Fast path: the booking carries enquiryId (add it to BookingDTO when you
-     * can). Fallback: match bookingReference against the customer's own
-     * enquiries, which are already scoped to them server-side.
+     * Fast path: the booking carries enquiryId (add it to BookingDTO when you can).
+     * Fallback: match bookingReference against the customer's own enquiries,
+     * which the backend already scopes to the signed-in user.
      */
-    async enquiryForBooking(
-        booking: TripBooking,
-    ): Promise<EnquiryDetailResponse | null> {
+    async enquiryForBooking(booking: TripBooking): Promise<TripEnquiryLink | null> {
         if (booking.enquiryId) {
-            return enquiryApi.myEnquiryDetail(booking.enquiryId);
+            return (await enquiryApi.myEnquiryDetail(
+                booking.enquiryId,
+            )) as unknown as TripEnquiryLink;
         }
         if (!booking.bookingReference) return null;
 
-        const page = await enquiryApi.myEnquiries(undefined, 0, 50);
+        const page = (await enquiryApi.myEnquiries(undefined, 0, 50)) as unknown as {
+            content?: Array<{ id: string; status: string }>;
+        };
+
         const candidates = (page.content ?? [])
             .filter((e) => CLOSED_ENQUIRY_STATUSES.has(e.status))
             .slice(0, 20);
 
         const details = await Promise.all(
             candidates.map((e) =>
-                enquiryApi.myEnquiryDetail(e.id).catch(() => null),
+                enquiryApi
+                    .myEnquiryDetail(e.id)
+                    .then((d) => d as unknown as TripEnquiryLink)
+                    .catch(() => null),
             ),
         );
 
         return (
-            details.find(
-                (d) => d?.bookingReference === booking.bookingReference,
-            ) ?? null
+            details.find((d) => d?.bookingReference === booking.bookingReference) ?? null
         );
     },
 
-    payments(enquiryId: string): Promise<PaymentSubmissionView[]> {
-        return enquiryApi.myPayments(enquiryId) as Promise<
-            PaymentSubmissionView[]
-        >;
+    async payments(enquiryId: string): Promise<PaymentSubmissionView[]> {
+        const response = await apiClient.get<PaymentSubmissionView[]>(
+            `/me/enquiries/${enquiryId}/payments`,
+        );
+        return response.data;
     },
 
-    submitPayment(
-        enquiryId: string,
-        payload: SubmitPaymentPayload,
-    ): Promise<unknown> {
-        return enquiryApi.submitPayment(enquiryId, payload);
+    async submitPayment(enquiryId: string, payload: SubmitPaymentPayload): Promise<void> {
+        await apiClient.post(`/me/enquiries/${enquiryId}/payments`, payload);
     },
 
-    paymentDetails(): Promise<PaymentDetails> {
-        return enquiryApi.paymentDetails() as Promise<PaymentDetails>;
+    async paymentDetails(): Promise<PaymentDetails> {
+        const response = await apiClient.get<PaymentDetails>("/me/payment-details");
+        return response.data;
     },
 
-    downloadQuotePdf(
-        enquiryId: string,
-        quoteId: string,
-    ): Promise<Blob> {
+    downloadQuotePdf(enquiryId: string, quoteId: string): Promise<Blob> {
         return enquiryApi.downloadQuotePdf(enquiryId, quoteId, false);
     },
 };

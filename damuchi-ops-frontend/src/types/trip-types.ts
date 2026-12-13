@@ -3,9 +3,9 @@ import type { Booking } from "@/types/index-types";
 export type PaymentChannel = "MPESA" | "BANK_TRANSFER";
 
 export type PaymentSubmissionStatus =
-| "PENDING_VERIFICATION"
-| "VERIFIED"
-| "REJECTED";
+    | "PENDING_VERIFICATION"
+    | "VERIFIED"
+    | "REJECTED";
 
 /** Customer-safe view of a payment claim (no staff identifiers). */
 export interface PaymentSubmissionView {
@@ -82,3 +82,11 @@ export type TripBooking = Omit<Booking, "travelers" | "pickup" | "enquiryId"> & 
     enquiryId?: string | null;
     pickup?: PickupInfo | null;
 };
+
+/** The few enquiry fields the trip pages read, so they don't depend on the full enquiry type. */
+export interface TripEnquiryLink {
+    id: string;
+    status?: string;
+    bookingReference?: string | null;
+    quotes?: Array<{ id: string; status: string }>;
+}
