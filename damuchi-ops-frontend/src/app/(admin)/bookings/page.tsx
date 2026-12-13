@@ -256,7 +256,7 @@ export default function Page() {
                         </TableCell>
                         <TableCell className="text-sm">
                           <Link
-                              href={`/staff/bookings/${booking.id}`}
+                              href={`/bookings/${booking.id}`}
                               onClick={(e) => e.stopPropagation()}
                               className="font-medium text-accent hover:underline"
                           >
@@ -296,7 +296,7 @@ export default function Page() {
                       <div className="flex items-center justify-between">
                         <span className="text-muted-foreground">Tour</span>
                         <Link
-                            href={`/staff/bookings/${selected.id}`}
+                            href={`/bookings/${selected.id}`}
                             className="font-medium text-accent hover:underline"
                         >
                           {selected.tourName}

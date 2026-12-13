@@ -36,7 +36,7 @@ export function BookingsTable({ bookings }: BookingsTableProps) {
                 {bookings.map((b) => (
                     <TableRow key={b.id}>
                         <TableCell>
-                            <Link href={`/staff/bookings/${b.id}`} className="font-medium text-earth hover:text-savanna">
+                            <Link href={`/bookings/${b.id}`} className="font-medium text-earth hover:text-savanna">
                                 {b.customerName}
                             </Link>
                             <p className="text-2xs text-stone/50">{b.customerEmail}</p>

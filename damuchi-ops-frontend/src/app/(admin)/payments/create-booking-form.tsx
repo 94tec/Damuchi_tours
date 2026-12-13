@@ -122,7 +122,7 @@ export function CreateBookingForm({ submission, onCreated, onCancel }: Props) {
                 ) : eligible.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground">
                         No open departure has {partySize} seats free.{" "}
-                        <Link href="/staff/availability" className="font-medium text-primary hover:underline">
+                        <Link href="/availability" className="font-medium text-primary hover:underline">
                             Manage availability
                         </Link>{" "}
                         to add or reopen a date, then come back.

@@ -16,7 +16,8 @@ export function AdminGuard({ children }: { children: ReactNode }) {
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const user = useAuthStore((s) => s.user);
 
-    const [hydrated, setHydrated] = useState(() => useAuthStore.persist.hasHydrated());
+    // Starts false: on first load the store values are still empty, so wait for the effect below.
+    const [hydrated, setHydrated] = useState(false);
     const [loadingUser, setLoadingUser] = useState(false);
 
     useEffect(() => {

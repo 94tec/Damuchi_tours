@@ -249,7 +249,7 @@ function RecentBookingRow({
 }) {
     return (
         <Link
-            href={`/staff/bookings/${booking.id}`}
+            href={`/bookings/${booking.id}`}
             className="
         group flex items-center gap-4 rounded-lg px-3 py-3
         transition-colors hover:bg-muted/60
@@ -831,7 +831,7 @@ export default function StaffDashboardPage() {
                             size="sm"
                             asChild
                         >
-                            <Link href="/staff/bookings">
+                            <Link href="/bookings">
                                 View all
                                 <ArrowRight className="h-3.5 w-3.5" />
                             </Link>
@@ -914,7 +914,7 @@ export default function StaffDashboardPage() {
             xl:grid-cols-1
           ">
                         <QuickAction
-                            href="/staff/bookings"
+                            href="/bookings"
                             title="All bookings"
                             description="Review and manage reservations"
                             icon={
@@ -923,7 +923,7 @@ export default function StaffDashboardPage() {
                         />
 
                         <QuickAction
-                            href="/staff/bookings?status=PENDING_PAYMENT"
+                            href="/bookings?status=PENDING_PAYMENT"
                             title="Pending payments"
                             description={`${bookingOverview.pending} awaiting payment`}
                             icon={
@@ -932,7 +932,7 @@ export default function StaffDashboardPage() {
                         />
 
                         <QuickAction
-                            href="/staff/availability"
+                            href="/availability"
                             title="Availability"
                             description="Manage tour dates and capacity"
                             icon={
