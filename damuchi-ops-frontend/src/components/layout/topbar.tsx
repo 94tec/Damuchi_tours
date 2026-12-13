@@ -97,7 +97,7 @@ export function Topbar() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => router.push("/profile")}>
+              <DropdownMenuItem onSelect={() => router.push("/me/profile")}>
                 <UserIcon className="h-4 w-4" />
                 My profile
               </DropdownMenuItem>
