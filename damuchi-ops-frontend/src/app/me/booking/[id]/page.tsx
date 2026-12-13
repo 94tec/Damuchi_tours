@@ -325,7 +325,11 @@ export default function BookingDetailPage() {
 
     const inactive = booking ? isInactive(booking.status) : true;
     const payable =
-        !!booking && !!position && !inactive && position.balance > 0 && !!enquiry;
+        !!booking &&
+        !!position &&
+        !inactive &&
+        position.balance > 0 &&
+        !!enquiry?.quotes?.some((q) => q.status === "ACCEPTED");
     const hasPending = payments.some((p) => p.status === "PENDING_VERIFICATION");
 
     // Fetch bank / paybill details only when the customer can actually pay.
@@ -528,9 +532,10 @@ export default function BookingDetailPage() {
             <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-[1.5fr_1fr]">
                 {/* Main column */}
                 <div className="min-w-0 space-y-5 sm:space-y-6">
-                    {payable && enquiry && (
+                    {payable && enquiry && acceptedQuote && (
                         <PayPanel
                             enquiryId={enquiry.id}
+                            quoteId={acceptedQuote.id}
                             currency={booking.currency ?? "USD"}
                             amountDue={position.balance}
                             reference={reference}

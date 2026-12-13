@@ -360,20 +360,9 @@ export default function Page() {
                     {(selected.status === "PENDING_PAYMENT" || selected.status === "CONFIRMED") && <Separator />}
 
                     {selected.status === "PENDING_PAYMENT" && (
-                        <section className="space-y-3">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Confirm payment</p>
-                          <div className="space-y-1.5">
-                            <Label>Payment reference</Label>
-                            <Input
-                                placeholder="e.g. M-Pesa code, receipt number"
-                                value={paymentRef}
-                                onChange={(e) => setPaymentRef(e.target.value)}
-                            />
-                          </div>
-                          <Button size="sm" onClick={handleConfirm} disabled={isProcessing} className="w-full">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            {isProcessing ? "Confirming…" : "Confirm booking"}
-                          </Button>
+                        <section className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-300">
+                          This booking is confirmed automatically once the customer's payments are verified.
+                          Payments can't be confirmed from this screen.
                         </section>
                     )}
 

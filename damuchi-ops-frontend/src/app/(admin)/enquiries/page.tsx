@@ -90,13 +90,14 @@ import type { ApiError } from "@/types/index-types";
 const PAGE_SIZE = 20;
 
 const STATUSES: TourEnquiryStatus[] = [
-    "NEW", "CONTACTED", "QUOTED", "CONVERTED", "COMPLETED", "LOST", "ARCHIVED",
+    "NEW", "CONTACTED", "QUOTED", "ACCEPTED", "CONVERTED", "COMPLETED", "LOST", "ARCHIVED",
 ];
 
 const STATUS_LABELS: Record<TourEnquiryStatus, string> = {
     NEW: "New",
     CONTACTED: "Contacted",
     QUOTED: "Quoted",
+    ACCEPTED: "Awaiting payment",
     CONVERTED: "Converted",
     COMPLETED: "Completed",
     LOST: "Lost",
@@ -107,6 +108,7 @@ const STATUS_ICONS: Record<TourEnquiryStatus, React.ElementType> = {
     NEW: Inbox,
     CONTACTED: UserCheck,
     QUOTED: Send,
+    ACCEPTED: Wallet,
     CONVERTED: Sparkles,
     COMPLETED: CheckCircle2,
     LOST: XCircle,
@@ -117,6 +119,7 @@ const STATUS_STYLES: Record<TourEnquiryStatus, string> = {
     NEW: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-400",
     CONTACTED: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-400",
     QUOTED: "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900 dark:bg-violet-950/30 dark:text-violet-400",
+    ACCEPTED: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-400",
     CONVERTED: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-400",
     COMPLETED: "border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-900 dark:bg-teal-950/30 dark:text-teal-400",
     LOST: "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400",
@@ -170,9 +173,9 @@ function getApiErrorMessage(err: unknown, fallback: string) {
 ============================================================ */
 
 function EnquiryStatusBadge({ status }: { status: TourEnquiryStatus }) {
-    const Icon = STATUS_ICONS[status];
+    const Icon = STATUS_ICONS[status] ?? Inbox;
     return (
-        <Badge variant="outline" className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${STATUS_STYLES[status]}`}>
+        <Badge variant="outline" className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${STATUS_STYLES[status] ?? STATUS_STYLES.ARCHIVED}`}>
             <Icon className="mr-1 h-3 w-3" />
             {getStatusLabel(status)}
         </Badge>

@@ -6,8 +6,7 @@
  *
  *   GET  /bookings/me                      existing, via bookingApi.myBookings()
  *   GET  /bookings/me/{id}                 customer's own booking
- *   GET  /me/enquiries/{id}/payments       customer-safe payment claims
- *   POST /me/enquiries/{id}/payments       submit proof of payment
+ *   paymentApi.listMine / submitPayment    existing payment client (claims per enquiry / quote)
  *   GET  /me/payment-details               bank / paybill details from server config
  *
  * myEnquiries, myEnquiryDetail and downloadQuotePdf already exist in enquiry-api.ts.
@@ -15,6 +14,8 @@
 import { apiClient } from "@/lib/api-client";
 import { bookingApi } from "@/lib/booking-api";
 import { enquiryApi } from "@/lib/enquiry-api";
+import { paymentApi } from "@/lib/payment-api";
+import { PAYMENT_DETAILS } from "@/lib/payment-details";
 
 import type {
     PaymentDetails,
@@ -75,19 +76,43 @@ export const tripApi = {
     },
 
     async payments(enquiryId: string): Promise<PaymentSubmissionView[]> {
-        const response = await apiClient.get<PaymentSubmissionView[]>(
-            `/me/enquiries/${enquiryId}/payments`,
+        // Existing client: GET the customer's own payment claims for this enquiry.
+        return (await paymentApi.listMine(enquiryId)) as unknown as PaymentSubmissionView[];
+    },
+
+    async submitPayment(
+        enquiryId: string,
+        quoteId: string,
+        payload: SubmitPaymentPayload,
+    ): Promise<void> {
+        // Existing client: claims are filed against the accepted quote.
+        await paymentApi.submitPayment(
+            enquiryId,
+            quoteId,
+            payload as unknown as Parameters<typeof paymentApi.submitPayment>[2],
         );
-        return response.data;
     },
 
-    async submitPayment(enquiryId: string, payload: SubmitPaymentPayload): Promise<void> {
-        await apiClient.post(`/me/enquiries/${enquiryId}/payments`, payload);
-    },
-
+    /**
+     * Bank / paybill details. The server is the source of truth
+     * (GET /me/payment-details). If that endpoint isn't deployed yet, fall back to
+     * the constants already in lib/payment-details so the page keeps working.
+     */
     async paymentDetails(): Promise<PaymentDetails> {
-        const response = await apiClient.get<PaymentDetails>("/me/payment-details");
-        return response.data;
+        try {
+            const response = await apiClient.get<PaymentDetails>("/me/payment-details");
+            return response.data;
+        } catch {
+            return {
+                mpesaPaybill: PAYMENT_DETAILS.mpesa.paybill,
+                mpesaAccount: PAYMENT_DETAILS.mpesa.account,
+                bankName: PAYMENT_DETAILS.bank.name,
+                bankAccountName: PAYMENT_DETAILS.bank.accountName,
+                bankAccountNumber: PAYMENT_DETAILS.bank.accountNumber,
+                bankBranch: PAYMENT_DETAILS.bank.branch,
+                bankSwift: PAYMENT_DETAILS.bank.swift,
+            };
+        }
     },
 
     downloadQuotePdf(enquiryId: string, quoteId: string): Promise<Blob> {

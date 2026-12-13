@@ -210,12 +210,12 @@ export function BookingStatusBadge({ status }: { status: unknown }) {
     return (
         <Badge
             variant="outline"
-    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-bold tracking-wide ${meta.className}`}
->
-    <Icon className="h-3 w-3" aria-hidden="true" />
-        {meta.label}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-bold tracking-wide ${meta.className}`}
+        >
+            <Icon className="h-3 w-3" aria-hidden="true" />
+            {meta.label}
         </Badge>
-);
+    );
 }
 
 export function SectionLabel({
@@ -227,13 +227,13 @@ export function SectionLabel({
 }) {
     return (
         <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight text-foreground">
-        <span className="h-4 w-1 rounded-full bg-coral" aria-hidden="true" />
-        {children}
-        </h2>
-    {trailing}
-    </div>
-);
+            <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight text-foreground">
+                <span className="h-4 w-1 rounded-full bg-coral" aria-hidden="true" />
+                {children}
+            </h2>
+            {trailing}
+        </div>
+    );
 }
 
 export function HeroBackdrop() {
@@ -241,18 +241,18 @@ export function HeroBackdrop() {
         <>
             <div
                 className="pointer-events-none absolute inset-0 opacity-[0.12]"
-    style={{
-        backgroundImage:
-            "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.6) 1px, transparent 0)",
-                backgroundSize: "22px 22px",
-    }}
-    aria-hidden="true"
-    />
-    <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border border-white/10" />
-    <div className="pointer-events-none absolute -right-5 -top-9 h-36 w-36 rounded-full border border-white/10" />
-    <div className="pointer-events-none absolute -bottom-24 left-1/4 h-52 w-52 rounded-full bg-coral/15 blur-3xl" />
+                style={{
+                    backgroundImage:
+                        "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.6) 1px, transparent 0)",
+                    backgroundSize: "22px 22px",
+                }}
+                aria-hidden="true"
+            />
+            <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border border-white/10" />
+            <div className="pointer-events-none absolute -right-5 -top-9 h-36 w-36 rounded-full border border-white/10" />
+            <div className="pointer-events-none absolute -bottom-24 left-1/4 h-52 w-52 rounded-full bg-coral/15 blur-3xl" />
         </>
-);
+    );
 }
 
 export function PaymentBar({
@@ -265,18 +265,18 @@ export function PaymentBar({
     return (
         <div
             role="progressbar"
-    aria-valuemin={0}
-    aria-valuemax={100}
-    aria-valuenow={percent}
-    aria-label="Amount paid"
-    className={`h-2 w-full overflow-hidden rounded-full bg-muted ${className}`}
->
-    <div
-        className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-coral transition-[width] duration-700 motion-reduce:transition-none"
-    style={{ width: `${percent}%` }}
-    />
-    </div>
-);
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            aria-label="Amount paid"
+            className={`h-2 w-full overflow-hidden rounded-full bg-muted ${className}`}
+        >
+            <div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-coral transition-[width] duration-700 motion-reduce:transition-none"
+                style={{ width: `${percent}%` }}
+            />
+        </div>
+    );
 }
 
 export function CountdownChip({ date }: { date?: string | null }) {
@@ -296,8 +296,8 @@ export function CountdownChip({ date }: { date?: string | null }) {
 
     return (
         <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/85">
-        <Clock3 className="h-3 w-3 text-coral" aria-hidden="true" />
-        {text}
+            <Clock3 className="h-3 w-3 text-coral" aria-hidden="true" />
+            {text}
         </span>
-);
+    );
 }

@@ -7,6 +7,7 @@ export type TourEnquiryStatus =
     | "NEW"
     | "CONTACTED"
     | "QUOTED"
+    | "ACCEPTED"
     | "CONVERTED"
     | "COMPLETED"
     | "LOST"
@@ -16,7 +17,14 @@ export type TourEnquiryStatus =
 export type PreferredContact = "EMAIL" | "PHONE" | "WHATSAPP";
 
 /** Matches com.techStack.authSys.tour.models.QuoteStatus */
-export type QuoteStatus = "DRAFT" | "SENT" | "ACCEPTED" | "DECLINED" | "EXPIRED";
+export type QuoteStatus =
+    | "DRAFT"
+    | "SENT"
+    | "ACCEPTED"
+    | "DECLINED"
+    | "EXPIRED"
+    | "SUPERSEDED"
+    | "WITHDRAWN";
 
 /** Matches com.techStack.authSys.tour.models.ActorType */
 export type ActorType = "ADMIN" | "CUSTOMER" | "SYSTEM";
@@ -30,18 +38,27 @@ export type ActivityAction =
     | "QUOTE_ACCEPTED"
     | "QUOTE_DECLINED"
     | "NOTE_ADDED"
-    | "APPRECIATION_SENT";
+    | "APPRECIATION_SENT"
+    | "PAYMENT_SUBMITTED"
+    | "PAYMENT_VERIFIED"
+    | "PAYMENT_REJECTED"
+    | "BOOKING_CREATED";
 
 /**
- * Client-side mirror of EnquiryStatusTransitions.ALLOWED on the backend.
- * The server is the real enforcement point — this exists purely so the
- * status dropdown doesn't offer moves that will just 409. Keep in sync
- * with com.techStack.authSys.tour.services.EnquiryStatusTransitions.
+ * Moves staff may make by hand. Client-side mirror of the backend rules so the
+ * status dropdown doesn't offer moves that will just fail.
+ *
+ * Deliberately NOT offered, because the system sets them:
+ *   QUOTED    - set when a quote is sent
+ *   ACCEPTED  - set when the customer accepts a quote
+ *   CONVERTED - set when a booking is created from a verified payment
+ * The server rejects ACCEPTED and CONVERTED on the status endpoint.
  */
 export const ENQUIRY_STATUS_TRANSITIONS: Record<TourEnquiryStatus, TourEnquiryStatus[]> = {
     NEW: ["CONTACTED", "LOST"],
-    CONTACTED: ["QUOTED", "LOST"],
-    QUOTED: ["CONVERTED", "LOST"],
+    CONTACTED: ["LOST"],
+    QUOTED: ["LOST"],
+    ACCEPTED: ["LOST"],
     CONVERTED: ["COMPLETED"],
     COMPLETED: ["ARCHIVED"],
     LOST: ["ARCHIVED"],
@@ -54,6 +71,8 @@ export const ENQUIRY_STATUS_TRANSITIONS: Record<TourEnquiryStatus, TourEnquirySt
  * Matches CreateEnquiryRequest. NOTE: tourId is NOT part of this payload —
  * it's a path segment on POST /api/tours/{tourId}/enquiries, and userId is
  * derived server-side from the JWT, never sent by the client.
+ *
+ * consent must be true: the server rejects an enquiry without it.
  */
 export interface CreateEnquiryRequest {
     fullName: string;
@@ -67,7 +86,7 @@ export interface CreateEnquiryRequest {
     budgetRange?: string;
     requirements?: string;
     source?: string;
-    consent?: boolean;
+    consent: boolean;
 }
 
 /** Matches UpdateEnquiryStatusRequest (admin). */
@@ -153,6 +172,7 @@ export interface QuoteResponse {
     sentAt?: string;
     respondedAt?: string;
 }
+
 /** Matches ActivityLogResponse (backed by the enquiry_events table). */
 export interface ActivityLogResponse {
     id: string;
@@ -166,9 +186,8 @@ export interface ActivityLogResponse {
 }
 
 /**
- * Matches EnquiryDetailResponse — admin + customer detail views. Includes
- * the full trip request (preferredContact, groupSize, budgetRange,
- * requirements) which the earlier version of this DTO omitted.
+ * Matches EnquiryDetailResponse — admin + customer detail views. Customers
+ * receive a filtered copy (no staff ids, no internal notes).
  */
 export interface EnquiryDetailResponse {
     id: string;

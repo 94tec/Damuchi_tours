@@ -207,6 +207,8 @@ function DetailLine({
 
 export interface PayPanelProps {
     enquiryId: string;
+    /** The accepted quote the payment is filed against. */
+    quoteId: string;
     currency: string;
     /** Outstanding amount; the form never accepts more than this. */
     amountDue: number;
@@ -221,6 +223,7 @@ export interface PayPanelProps {
 
 export function PayPanel({
                              enquiryId,
+                             quoteId,
                              currency,
                              amountDue,
                              reference,
@@ -280,7 +283,7 @@ export function PayPanel({
 
         setSubmitting(true);
         try {
-            await tripApi.submitPayment(enquiryId, {
+            await tripApi.submitPayment(enquiryId, quoteId, {
                 channel,
                 referenceCode: normalisedCode,
                 amountPaid: Number(amountNumber.toFixed(2)),

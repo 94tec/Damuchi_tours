@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
     AlertTriangle,
     ArrowDownToLine,
@@ -64,6 +65,7 @@ const FILTERABLE_STATUSES: TourEnquiryStatus[] = [
     "NEW",
     "CONTACTED",
     "QUOTED",
+    "ACCEPTED",
     "CONVERTED",
     "COMPLETED",
     "LOST",
@@ -74,6 +76,7 @@ const JOURNEY: TourEnquiryStatus[] = [
     "NEW",
     "CONTACTED",
     "QUOTED",
+    "ACCEPTED",
     "CONVERTED",
     "COMPLETED",
 ];
@@ -93,6 +96,10 @@ const STATUS_COPY: Record<
     QUOTED: {
         label: "Quote ready",
         description: "Your personalised quote is ready to review.",
+    },
+    ACCEPTED: {
+        label: "Awaiting payment",
+        description: "You accepted your quote. Complete your payment to confirm your trip.",
     },
     CONVERTED: {
         label: "Booked",
@@ -117,6 +124,8 @@ const STATUS_STYLES: Record<TourEnquiryStatus, string> = {
     CONTACTED:
         "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-400",
     QUOTED: "border-coral/30 bg-coral/10 text-coral",
+    ACCEPTED:
+        "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-400",
     CONVERTED:
         "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-400",
     COMPLETED:
@@ -129,6 +138,7 @@ const STATUS_ICONS: Record<TourEnquiryStatus, React.ElementType> = {
     NEW: Inbox,
     CONTACTED: Clock3,
     QUOTED: Send,
+    ACCEPTED: Wallet,
     CONVERTED: Sparkles,
     COMPLETED: CheckCircle2,
     LOST: XCircle,
@@ -139,6 +149,7 @@ const FILTER_DOTS: Record<TourEnquiryStatus, string> = {
     NEW: "bg-amber-500",
     CONTACTED: "bg-blue-500",
     QUOTED: "bg-coral",
+    ACCEPTED: "bg-amber-500",
     CONVERTED: "bg-emerald-500",
     COMPLETED: "bg-teal-500",
     LOST: "bg-red-500",
@@ -292,7 +303,7 @@ function ProgressTracker({ status }: { status: TourEnquiryStatus }) {
 
     return (
         <ol
-            className="grid grid-cols-5 gap-1"
+            className="grid grid-cols-6 gap-1"
             aria-label="Enquiry progress"
         >
             {JOURNEY.map((step, index) => {
@@ -750,6 +761,31 @@ function EnquiryDetailPanel({
                     </div>
                 </div>
             </section>
+
+            {/* Accepted: payment is the next step (the full payment flow lives on the enquiry page) */}
+            {detail.status === "ACCEPTED" && (
+                <section className="flex flex-col gap-3 rounded-2xl border border-amber-300/60 bg-gradient-to-r from-amber-500/[0.09] to-transparent p-4 sm:flex-row sm:items-center">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                            <Wallet className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                            <p className="text-sm font-semibold text-foreground">
+                                Complete your payment to confirm your trip
+                            </p>
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                See how to pay, then send us your transaction code. We verify it before your booking is created.
+                            </p>
+                        </div>
+                    </div>
+                    <Button asChild variant="accent" className="h-10 w-full rounded-xl sm:w-auto">
+                        <Link href={`/me/enquiries/${detail.id}`}>
+                            Pay now
+                            <ArrowRight className="h-4 w-4" />
+                        </Link>
+                    </Button>
+                </section>
+            )}
 
             {/* Quote ready */}
             {latestSentQuote && (
