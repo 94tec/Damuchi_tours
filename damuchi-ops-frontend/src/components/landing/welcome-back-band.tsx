@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { useVisitorContext } from "./visitor-provider";
+import { resolveDisplayName, resolveInitials } from "@/lib/user-display";
 
 function ActionCard({
                         href,
@@ -89,13 +90,9 @@ export function WelcomeBackBand() {
         return null;
     }
 
-    const firstName =
-        user?.displayName ||
-        user?.email?.split("@")[0] ||
-        "Traveler";
-
-    const initials =
-        firstName.charAt(0).toUpperCase();
+    // Greet by first name; the same resolver as the navbar keeps them consistent.
+    const firstName = resolveDisplayName(user, "Traveler").split(/\s+/)[0];
+    const initials = resolveInitials(user);
 
     const hour = new Date().getHours();
 

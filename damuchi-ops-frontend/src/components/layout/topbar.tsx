@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { authApi } from "@/lib/auth-api";
 import { AUTH_FRONTEND_URL } from "@/lib/config";
 import { useAuthStore } from "@/store/auth-store";
+import { resolveDisplayName, resolveInitials } from "@/lib/user-display";
 import { useState } from "react";
 import {NotificationBell} from "@/components/layout/notification-bell";
 
@@ -22,17 +23,9 @@ export function Topbar() {
 
   const clearSession = useAuthStore((state) => state.clearSession);
 
-  const displayName = user?.displayName || user?.email || "Account";
+  const displayName = resolveDisplayName(user);
 
-  const initials = user?.displayName
-      ? user.displayName
-          .split(" ")
-          .filter(Boolean)
-          .map((p: string) => p[0])
-          .slice(0, 2)
-          .join("")
-          .toUpperCase()
-      : user?.email?.[0]?.toUpperCase() ?? "?";
+  const initials = resolveInitials(user);
 
   // Admins manage their profile in the auth app. Its dashboard is admin-only,
   // so everyone else stays on this app's profile page.

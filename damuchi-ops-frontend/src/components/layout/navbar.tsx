@@ -6,6 +6,7 @@ import { useLogout} from "@/lib/auth/use-logout";
 
 import { NAV_LINKS } from "@/lib/nav-links";
 import { MobileNav } from "./mobile";
+import { resolveDisplayName, resolveInitials } from "@/lib/user-display";
 
 import { Brand } from "@/components/navigation/brand";
 import { TrustBar } from "@/components/navigation/trust-bar";
@@ -21,13 +22,8 @@ export function Navbar() {
 
     const { status, user } = useVisitorContext();
 
-    const firstName =
-        user?.displayName ||
-        user?.email?.split("@")[0] ||
-        "User";
-
-    const initials =
-        firstName.charAt(0).toUpperCase();
+    const firstName = resolveDisplayName(user, "User");
+    const initials = resolveInitials(user);
 
     return (
         <header className="sticky top-0 z-50">
