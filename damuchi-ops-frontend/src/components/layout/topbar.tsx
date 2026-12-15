@@ -9,6 +9,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { authApi } from "@/lib/auth-api";
+import { AUTH_FRONTEND_URL } from "@/lib/config";
 import { useAuthStore } from "@/store/auth-store";
 import { useState } from "react";
 import {NotificationBell} from "@/components/layout/notification-bell";
@@ -21,8 +22,6 @@ export function Topbar() {
 
   const clearSession = useAuthStore((state) => state.clearSession);
 
-  const AUTH_FRONTEND_URL = process.env.NEXT_PUBLIC_AUTH_SYSTEM_URL ?? "http://localhost:3000";
-
   const displayName = user?.displayName || user?.email || "Account";
 
   const initials = user?.displayName
@@ -34,6 +33,13 @@ export function Topbar() {
           .join("")
           .toUpperCase()
       : user?.email?.[0]?.toUpperCase() ?? "?";
+
+  // Admins manage their profile in the auth app. Its dashboard is admin-only,
+  // so everyone else stays on this app's profile page.
+  function openProfile() {
+    if (admin) window.location.assign(`${AUTH_FRONTEND_URL}/profile`);
+    else router.push("/me/profile");
+  }
 
   async function handleLogout() {
     if (isLoggingOut) return;
@@ -97,7 +103,7 @@ export function Topbar() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => router.push("/me/profile")}>
+              <DropdownMenuItem onSelect={openProfile}>
                 <UserIcon className="h-4 w-4" />
                 My profile
               </DropdownMenuItem>

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Save, KeyRound, Shield, Mail, Phone, CircleCheck, UserPlus, Pencil, Loader2 } from "lucide-react";
+import { Save, KeyRound, Shield, Mail, Phone, CircleCheck, UserPlus, Pencil, Loader2, AlertTriangle, Copy, IdCard } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,6 +41,33 @@ const pwSchema = z.object({
 
 type ProfileForm = z.infer<typeof profileSchema>;
 type PwForm = z.infer<typeof pwSchema>;
+
+function formatDate(value?: string, withTime = false) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    ...(withTime ? { timeStyle: "short" } : {}),
+  }).format(date);
+}
+
+function label(value: string) {
+  return value.replace(/^ROLE_/, "").replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+}
+
+function Detail({ term, children, wide = false }: { term: string; children: React.ReactNode; wide?: boolean }) {
+  return (
+      <div className={wide ? "min-w-0 sm:col-span-2" : "min-w-0"}>
+        <dt className="text-xs text-muted-foreground">{term}</dt>
+        <dd className="mt-0.5 break-words text-sm font-medium">{children || "—"}</dd>
+      </div>
+  );
+}
+
+function FieldError({ message }: { message?: string }) {
+  return message ? <p role="alert" className="mt-1 text-xs text-destructive">{message}</p> : null;
+}
 
 /* =========================
    Small reusable pieces — mirrors the icon-chip + tone
@@ -132,7 +159,11 @@ function ProfileFormDialog({
     try {
       const saved = await authApi.updateProfile(values);
       onSaved(saved);
-      toast.success(mode === "create" ? "Profile set up" : "Profile updated");
+      if ((values.bio ?? "") !== (saved.bio ?? "")) {
+        toast.warning("Your details were saved, but the bio wasn't.");
+      } else {
+        toast.success(mode === "create" ? "Profile set up" : "Profile updated");
+      }
       onOpenChange(false);
     } catch (err) {
       toast.error((err as ApiError).message || "Couldn't save profile.");
@@ -160,15 +191,15 @@ function ProfileFormDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <Label>First name</Label>
-                <Input {...form.register("firstName")} className="mt-1.5" />
+                <Label htmlFor="firstName">First name</Label>
+                <Input id="firstName" {...form.register("firstName")} className="mt-1.5" />
                 {form.formState.errors.firstName && (
                     <p className="mt-1 text-xs text-destructive">{form.formState.errors.firstName.message}</p>
                 )}
               </div>
               <div>
-                <Label>Last name</Label>
-                <Input {...form.register("lastName")} className="mt-1.5" />
+                <Label htmlFor="lastName">Last name</Label>
+                <Input id="lastName" {...form.register("lastName")} className="mt-1.5" />
                 {form.formState.errors.lastName && (
                     <p className="mt-1 text-xs text-destructive">{form.formState.errors.lastName.message}</p>
                 )}
@@ -176,16 +207,17 @@ function ProfileFormDialog({
             </div>
 
             <div>
-              <Label>Phone number</Label>
-              <Input {...form.register("phoneNumber")} className="mt-1.5" placeholder="+254…" />
+              <Label htmlFor="phoneNumber">Phone number</Label>
+              <Input id="phoneNumber" {...form.register("phoneNumber")} className="mt-1.5" placeholder="+254…" />
               {form.formState.errors.phoneNumber && (
                   <p className="mt-1 text-xs text-destructive">{form.formState.errors.phoneNumber.message}</p>
               )}
             </div>
 
             <div>
-              <Label>Bio <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <Label htmlFor="bio">Bio <span className="text-muted-foreground font-normal">(optional)</span></Label>
               <Textarea
+                  id="bio"
                   {...form.register("bio")}
                   className="mt-1.5 resize-none"
                   rows={3}
@@ -223,6 +255,7 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileMissing, setProfileMissing] = useState(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isChangingPw, setIsChangingPw] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogMode, setDialogMode] = useState<"create" | "edit">("edit");
@@ -232,7 +265,10 @@ export default function ProfilePage() {
     defaultValues: { currentPassword: "", newPassword: "", confirm: "" },
   });
 
-  useEffect(() => {
+  const loadProfile = useCallback(() => {
+    setIsLoadingProfile(true);
+    setLoadError(null);
+
     authApi.getCurrentUser()
         .then((u) => setUser(u))
         .catch((err: ApiError) => {
@@ -245,20 +281,38 @@ export default function ProfilePage() {
           setProfileMissing(false);
         })
         .catch((err: ApiError) => {
-          if (err.status === 404) {
-            setProfileMissing(true);
-          } else if (user) {
-            setProfile(null);
-          }
+          if (err.status === 404) setProfileMissing(true);
+          else setLoadError(err.message || "Couldn't load your profile.");
         })
         .finally(() => setIsLoadingProfile(false));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [setUser]);
+
+  useEffect(() => {
+    loadProfile();
+  }, [loadProfile]);
 
   function handleSaved(saved: UserProfile) {
     setProfile(saved);
     setProfileMissing(false);
-    // No setUser call — `saved` is a UserProfile, store holds Partial<User>.
-    // Session data (emailVerified, status, roles) is untouched by a profile save.
+    // Keep the name in the top bar current.
+    const current = useAuthStore.getState().user;
+    if (current) {
+      setUser({
+        ...current,
+        firstName: saved.firstName ?? current.firstName,
+        lastName: saved.lastName ?? current.lastName,
+        phoneNumber: saved.phoneNumber ?? current.phoneNumber,
+      });
+    }
+  }
+
+  async function copyId(id: string) {
+    try {
+      await navigator.clipboard.writeText(id);
+      toast.success("Account ID copied");
+    } catch {
+      toast.error("Couldn't copy the ID.");
+    }
   }
 
   function openCreateDialog() {
@@ -288,7 +342,16 @@ export default function ProfilePage() {
     }
   }
 
-  const displayUser = profile ?? user;
+  const displayUser = {
+    firstName: profile?.firstName ?? user?.firstName,
+    lastName: profile?.lastName ?? user?.lastName,
+    email: profile?.email ?? user?.email,
+    phoneNumber: profile?.phoneNumber ?? user?.phoneNumber,
+    roles: profile?.roles?.length ? profile.roles : user?.roles,
+  };
+  const accountId = user?.id ?? profile?.userId;
+  const statusVariant =
+      user?.status === "ACTIVE" ? "success" : user?.status === "PENDING_APPROVAL" ? "warning" : "secondary";
   const initials = `${displayUser?.firstName?.[0] ?? ""}${displayUser?.lastName?.[0] ?? ""}`.toUpperCase();
 
   return (
@@ -298,7 +361,7 @@ export default function ProfilePage() {
             title="My profile"
             subtitle="Manage your personal details and security settings."
             action={
-              !isLoadingProfile && !profileMissing ? (
+              !isLoadingProfile && !profileMissing && !loadError ? (
                   <Button variant="outline" size="sm" onClick={openEditDialog}>
                     <Pencil className="h-3.5 w-3.5" />
                     Edit profile
@@ -325,7 +388,7 @@ export default function ProfilePage() {
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
                 {displayUser?.roles?.map((r) => (
                     <Badge key={r} variant="secondary" className="rounded-full text-[10px] font-medium">
-                      {r}
+                      {label(r)}
                     </Badge>
                 ))}
               </div>
@@ -340,8 +403,8 @@ export default function ProfilePage() {
                   <Shield className="h-3.5 w-3.5" />
                   Account status
                 </span>
-                  <Badge variant="success" className="rounded-full px-2 text-[10px] font-medium">
-                    {user?.status ?? "—"}
+                  <Badge variant={statusVariant} className="rounded-full px-2 text-[10px] font-medium">
+                    {user?.status ? label(user.status) : "—"}
                   </Badge>
                 </div>
               </div>
@@ -350,7 +413,22 @@ export default function ProfilePage() {
 
           {/* Right: profile setup CTA (first time) or forms */}
           <div className="space-y-5 lg:col-span-2">
-            {profileMissing && !isLoadingProfile ? (
+            {isLoadingProfile ? (
+                <Card className="shadow-sm">
+                  <CardContent className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading your profile…
+                  </CardContent>
+                </Card>
+            ) : loadError ? (
+                <Card className="border-destructive/30 shadow-sm">
+                  <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
+                    <AlertTriangle className="h-6 w-6 text-destructive" />
+                    <p className="text-sm">{loadError}</p>
+                    <Button variant="outline" size="sm" onClick={loadProfile}>Try again</Button>
+                  </CardContent>
+                </Card>
+            ) : profileMissing ? (
                 <Card className="shadow-sm">
                   <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10">
@@ -380,28 +458,59 @@ export default function ProfilePage() {
                   </CardHeader>
                   <CardContent>
                     <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-                      <div>
-                        <dt className="text-xs text-muted-foreground">First name</dt>
-                        <dd className="mt-0.5 text-sm font-medium">{displayUser?.firstName || "—"}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">Last name</dt>
-                        <dd className="mt-0.5 text-sm font-medium">{displayUser?.lastName || "—"}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">Phone number</dt>
-                        <dd className="mt-0.5 text-sm font-medium">{displayUser?.phoneNumber || "—"}</dd>
-                      </div>
-                      {profile?.bio && (
-                          <div className="sm:col-span-2">
-                            <dt className="text-xs text-muted-foreground">Bio</dt>
-                            <dd className="mt-0.5 text-sm">{profile.bio}</dd>
-                          </div>
-                      )}
+                      <Detail term="First name">{displayUser.firstName}</Detail>
+                      <Detail term="Last name">{displayUser.lastName}</Detail>
+                      <Detail term="Email">{displayUser.email}</Detail>
+                      <Detail term="Phone number">{displayUser.phoneNumber}</Detail>
+                      {profile?.username && <Detail term="Username">{profile.username}</Detail>}
+                      {profile?.department && <Detail term="Department">{profile.department}</Detail>}
+                      {profile?.bio && <Detail term="Bio" wide>{profile.bio}</Detail>}
                     </dl>
                   </CardContent>
                 </Card>
             )}
+
+            {/* Account information */}
+            <Card className="shadow-sm">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2.5 text-base font-semibold tracking-tight">
+                  <CardIcon icon={IdCard} />
+                  Account information
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+                  <Detail term="Member since">{formatDate(user?.createdAt ?? profile?.createdAt)}</Detail>
+                  <Detail term="Last sign-in">{formatDate(user?.lastLoginAt, true)}</Detail>
+                  <Detail term="Password last changed">{formatDate(user?.passwordLastChanged)}</Detail>
+                  <Detail term="Profile last updated">{formatDate(profile?.updatedAt)}</Detail>
+                  <Detail term="Account ID" wide>
+                    {accountId && (
+                        <span className="inline-flex max-w-full items-center gap-1">
+                          <span className="break-all font-mono text-xs">{accountId}</span>
+                          <Button type="button" variant="ghost" size="sm" onClick={() => copyId(accountId)} aria-label="Copy account ID">
+                            <Copy className="h-3.5 w-3.5" />
+                          </Button>
+                        </span>
+                    )}
+                  </Detail>
+                </dl>
+
+                {!!user?.permissions?.length && (
+                    <>
+                      <Separator className="my-4" />
+                      <p className="mb-2 text-xs text-muted-foreground">Permissions</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {user.permissions.map((p) => (
+                            <Badge key={p} variant="secondary" className="rounded-full text-[10px] font-medium">
+                              {label(p)}
+                            </Badge>
+                        ))}
+                      </div>
+                    </>
+                )}
+              </CardContent>
+            </Card>
 
             {/* Change password */}
             <Card className="shadow-sm">
@@ -414,19 +523,23 @@ export default function ProfilePage() {
               <CardContent>
                 <form onSubmit={pwForm.handleSubmit(changePassword)} className="space-y-4">
                   <div>
-                    <Label>Current password</Label>
-                    <Input type="password" {...pwForm.register("currentPassword")} className="mt-1.5" />
+                    <Label htmlFor="currentPassword">Current password</Label>
+                    <Input id="currentPassword" type="password" autoComplete="current-password" {...pwForm.register("currentPassword")} className="mt-1.5" />
+                    <FieldError message={pwForm.formState.errors.currentPassword?.message} />
                   </div>
                   <div>
-                    <Label>New password</Label>
-                    <Input type="password" {...pwForm.register("newPassword")} className="mt-1.5" />
+                    <Label htmlFor="newPassword">New password</Label>
+                    <Input id="newPassword" type="password" autoComplete="new-password" {...pwForm.register("newPassword")} className="mt-1.5" />
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      At least 10 characters, with upper and lower case letters, a number and a symbol.
+                    </p>
                     {pwForm.formState.errors.newPassword && (
                         <p className="mt-1 text-xs text-destructive">{pwForm.formState.errors.newPassword.message}</p>
                     )}
                   </div>
                   <div>
-                    <Label>Confirm new password</Label>
-                    <Input type="password" {...pwForm.register("confirm")} className="mt-1.5" />
+                    <Label htmlFor="confirm">Confirm new password</Label>
+                    <Input id="confirm" type="password" autoComplete="new-password" {...pwForm.register("confirm")} className="mt-1.5" />
                     {pwForm.formState.errors.confirm && (
                         <p className="mt-1 text-xs text-destructive">{pwForm.formState.errors.confirm.message}</p>
                     )}

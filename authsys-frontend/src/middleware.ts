@@ -71,7 +71,7 @@ export function middleware(request: NextRequest) {
 
   if (!sessionCookie?.value) {
     // Preserve the intended destination so login can redirect back
-    const landingUrl = new URL("/", request.url);
+    const landingUrl = new URL("/login", request.url);
     landingUrl.searchParams.set("redirect", pathname);
 
     const response = NextResponse.redirect(landingUrl);
