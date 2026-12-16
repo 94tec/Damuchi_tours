@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 
 import { useAuthStore } from "@/store/auth-store";
+import { resolveDisplayName, resolveInitials } from "@/lib/user-display";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -61,18 +62,6 @@ const PERMISSIONS_PREVIEW = 6;
 
 const ENTER =
     "animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both motion-reduce:animate-none";
-
-function getInitials(name?: string | null) {
-    if (!name?.trim()) return "DM";
-
-    return name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part.charAt(0))
-        .join("")
-        .toUpperCase();
-}
 
 function formatRole(role: string) {
     return role
@@ -169,7 +158,7 @@ export default function ProfilePage() {
     const roles = user.roles ?? [];
     const permissions = (user.permissions ?? []).map((p: unknown) => String(p));
 
-    const displayName = user.displayName?.trim() || "Kivana Trails & Safaris Member";
+    const displayName = resolveDisplayName(user, "Kivana Trails & Safaris Member");
     const email = user.email?.trim() || "";
     const emailLabel = email || "No email address available";
 
@@ -265,7 +254,7 @@ export default function ProfilePage() {
                                     )}
 
                                     <AvatarFallback className="bg-[#E9B873] font-display text-3xl font-bold text-[#123D32]">
-                                        {getInitials(user.displayName)}
+                                        {resolveInitials(user)}
                                     </AvatarFallback>
                                 </Avatar>
                             </div>

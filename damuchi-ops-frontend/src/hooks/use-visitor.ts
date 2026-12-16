@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/store/auth-store";
-import { authApi } from "@/lib/auth-api";
-import { resolveDisplayName } from "@/lib/user-display";
+import { explicitName } from "@/lib/user-display";
+import { syncCurrentUser } from "@/lib/user-sync";
 
 export type VisitorStatus = "loading" | "guest" | "customer" | "staff";
 
@@ -53,33 +53,14 @@ export function useVisitor(): Visitor {
         return unsub;
     }, []);
 
-    // After SSO the store may hold only JWT claims (no name). Load the profile
-    // once so public pages show the same name as the staff top bar.
+    // After SSO the store may hold only JWT claims (no name, no status). Load the
+    // full profile so every page shows the same name as the staff top bar.
     const signedIn = hasHydrated && isAuthenticated && !!accessToken;
-    const needsName = signedIn && !user?.displayName;
+    const needsProfile = signedIn && (!user?.status || !explicitName(user));
 
     useEffect(() => {
-        if (!needsName) return;
-        let cancelled = false;
-        authApi
-            .getCurrentUser()
-            .then((full) => {
-                if (cancelled) return;
-                const current = useAuthStore.getState().user;
-                useAuthStore.getState().setUser({
-                    ...current,
-                    ...full,
-                    displayName: resolveDisplayName(full, ""),
-                    roles: full.roles?.length ? full.roles : current?.roles,
-                });
-            })
-            .catch(() => {
-                // Keep the email-based fallback; a failed lookup must not sign anyone out here.
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, [needsName, accessToken]);
+        if (needsProfile) void syncCurrentUser();
+    }, [needsProfile, accessToken]);
 
     if (!hasHydrated) return { status: "loading", user: null };
     if (!isAuthenticated || !accessToken) return { status: "guest", user: null };
