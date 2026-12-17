@@ -10,8 +10,32 @@ import type {
 
 export type PaymentQueueView = "pending" | "awaiting-booking";
 
+/** Matches payment.models.PaymentStatus on the server. */
+export type MpesaPromptState =
+    | "PENDING"
+    | "SUCCESS"
+    | "FAILED"
+    | "CANCELLED"
+    | "EXPIRED"
+    | "REQUIRES_REVIEW"
+    | "REFUNDED";
+
+export interface MpesaPromptStart {
+    paymentId: string;
+    checkoutRequestId?: string;
+    message?: string;
+}
+
+export interface MpesaPromptStatus {
+    paymentId?: string;
+    status: MpesaPromptState;
+    statusDescription?: string;
+    message?: string;
+    mpesaReceiptNumber?: string | null;
+}
+
 export const paymentApi = {
-    // ── Customer ──
+    // ── Customer: manual payment claims ──
     async submitPayment(
         enquiryId: string,
         quoteId: string,
@@ -30,6 +54,31 @@ export const paymentApi = {
         return response.data;
     },
 
+    // ── Customer: M-Pesa prompt (needs payments.mpesa.enabled=true on the server) ──
+
+    /**
+     * Sends an M-Pesa prompt to the customer's phone for one of their bookings.
+     * The server re-checks the amount against the booking balance (whole KES only,
+     * KES bookings only) and returns 409 if a prompt is already waiting.
+     */
+    async startMpesaPrompt(payload: {
+        bookingId: string;
+        amount: number;
+        phoneNumber: string; // 2547XXXXXXXX or 2541XXXXXXXX
+    }): Promise<MpesaPromptStart> {
+        const response = await apiClient.post<MpesaPromptStart>("/payments/mpesa/stk-push", {
+            ...payload,
+            description: "Safari",
+        });
+        return response.data;
+    },
+
+    /** Poll after startMpesaPrompt until the status is no longer PENDING. */
+    async mpesaPromptStatus(paymentId: string): Promise<MpesaPromptStatus> {
+        const response = await apiClient.get<MpesaPromptStatus>(`/payments/${paymentId}/status`);
+        return response.data;
+    },
+
     // ── Admin ──
     async adminList(view: PaymentQueueView, page = 0, size = 50): Promise<PagedResponse<PaymentSubmissionResponse>> {
         const response = await apiClient.get<PagedResponse<PaymentSubmissionResponse>>(
@@ -38,8 +87,17 @@ export const paymentApi = {
         return response.data;
     },
 
-    async adminVerify(id: string): Promise<PaymentSubmissionResponse> {
-        const response = await apiClient.post<PaymentSubmissionResponse>(`/admin/payment-submissions/${id}/verify`);
+    /**
+     * The server needs the amount staff actually saw on the statement. Calling this
+     * without a body is rejected (400), so the staff verify screen must collect it.
+     */
+    async adminVerify(
+        id: string,
+        body?: { receivedAmount: number; note?: string },
+    ): Promise<PaymentSubmissionResponse> {
+        const response = await apiClient.post<PaymentSubmissionResponse>(
+            `/admin/payment-submissions/${id}/verify`, body,
+        );
         return response.data;
     },
 
