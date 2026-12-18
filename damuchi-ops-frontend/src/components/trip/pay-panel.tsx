@@ -218,6 +218,8 @@ export interface PayPanelProps {
     detailsFailed?: boolean;
     /** A claim is already waiting for staff. */
     hasPending: boolean;
+    /** Optional quick-fill chips under the amount field, e.g. deposit and full amount. */
+    suggestions?: Array<{ label: string; amount: number }>;
     onSubmitted: () => void;
 }
 
@@ -230,6 +232,7 @@ export function PayPanel({
                              details,
                              detailsFailed,
                              hasPending,
+                             suggestions,
                              onSubmitted,
                          }: PayPanelProps) {
     const [channel, setChannel] = useState<PaymentChannel>("MPESA");
@@ -512,6 +515,22 @@ export function PayPanel({
                                 </span>
                             )}
                         </label>
+
+                        {suggestions && suggestions.length > 0 && (
+                            <div className="flex flex-wrap items-end gap-x-4 gap-y-1 text-[11px] sm:pb-1">
+                                {suggestions.map((s) => (
+                                    <button
+                                        key={s.label}
+                                        type="button"
+                                        disabled={submitting || !!reason}
+                                        onClick={() => setAmount(String(Math.min(s.amount, amountDue)))}
+                                        className="font-medium text-primary hover:underline disabled:opacity-50"
+                                    >
+                                        {s.label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
 
                         <label className="block">
                             <span className="text-xs font-semibold">When you paid</span>

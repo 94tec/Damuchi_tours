@@ -31,6 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 
 import { PayPanel, PaymentHistory } from "@/components/trip/pay-panel";
+import { MpesaPromptCard } from "@/components/trip/mpesa-prompt-card";
 import {
     BookingStatusBadge,
     CountdownChip,
@@ -175,7 +176,7 @@ function SupportCard() {
                 </Button>
 
                 <Button variant="outline" size="sm" className="h-10 rounded-xl bg-background" asChild>
-                    <a href="https://wa.me/+254185528874" target="_blank" rel="noreferrer">
+                    <a href="https://wa.me/254185528874" target="_blank" rel="noreferrer">
                         <MessageCircle className="h-3.5 w-3.5" />
                         WhatsApp
                     </a>
@@ -331,6 +332,16 @@ export default function BookingDetailPage() {
         position.balance > 0 &&
         !!enquiry?.quotes?.some((q) => q.status === "ACCEPTED");
     const hasPending = payments.some((p) => p.status === "PENDING_VERIFICATION");
+
+    // The M-Pesa prompt is switched on per environment, only for KES bookings with a balance.
+    const mpesaPromptAvailable =
+        process.env.NEXT_PUBLIC_MPESA_STK_ENABLED === "true" &&
+        !!booking &&
+        !!position &&
+        !inactive &&
+        position.balance > 0 &&
+        String(booking.currency).toUpperCase() === "KES";
+    const canPay = payable || mpesaPromptAvailable;
 
     // Fetch bank / paybill details only when the customer can actually pay.
     useEffect(() => {
@@ -497,7 +508,7 @@ export default function BookingDetailPage() {
                         against our statement. We&apos;ll email you as soon as it&apos;s done.
                     </p>
                 </div>
-            ) : payable ? (
+            ) : canPay ? (
                 <div className="flex flex-col gap-3 rounded-2xl border border-coral/25 bg-gradient-to-r from-coral/[0.09] to-transparent p-4 sm:flex-row sm:items-center">
                     <div className="flex min-w-0 flex-1 items-start gap-3">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-coral/10 text-coral">
@@ -532,6 +543,16 @@ export default function BookingDetailPage() {
             <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-[1.5fr_1fr]">
                 {/* Main column */}
                 <div className="min-w-0 space-y-5 sm:space-y-6">
+                    {mpesaPromptAvailable && (
+                        <div id={payable ? undefined : "payment"} className="scroll-mt-24">
+                            <MpesaPromptCard
+                                bookingId={booking.id}
+                                amountDue={position.balance}
+                                onPaid={() => void load(true)}
+                            />
+                        </div>
+                    )}
+
                     {payable && enquiry && acceptedQuote && (
                         <PayPanel
                             enquiryId={enquiry.id}

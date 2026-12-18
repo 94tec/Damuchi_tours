@@ -1,487 +1,1522 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import Link from "next/link";
 import {
-    AlertTriangle, CheckCircle2, Clock, Copy, Download, Landmark, ShieldCheck, Smartphone, XCircle,
+    AlertTriangle,
+    ArrowDownToLine,
+    ArrowLeft,
+    ArrowRight,
+    CalendarDays,
+    Check,
+    CheckCircle2,
+    ChevronRight,
+    Clock3,
+    Copy,
+    Inbox,
+    Mail,
+    MapPin,
+    MessageCircle,
+    RefreshCw,
+    Send,
+    Sparkles,
+    Users,
+    Wallet,
+    XCircle,
+    X
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
+import { Separator } from "@/components/ui/separator";
+import { StatusFilter, type StatusFilterOption } from "@/components/landing/enquiry/status-filter";
+
 import {
-    Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
 
 import { enquiryApi } from "@/lib/enquiry-api";
-import { paymentApi } from "@/lib/payment-api";
-import { PAYMENT_DETAILS, PAYMENT_TERMS } from "@/lib/payment-details";
-import { formatCurrency } from "@/lib/utils";
-import type { EnquiryDetailResponse, QuoteResponse } from "@/types/enquiry-types";
-import type { PaymentChannel, PaymentSubmissionResponse } from "@/types/payment-types";
+
+import type {
+    EnquiryDetailResponse,
+    EnquirySummaryResponse,
+    QuoteResponse,
+    TourEnquiryStatus,
+} from "@/types/enquiry-types";
+
 import type { ApiError } from "@/types/index-types";
 
-function errMsg(err: unknown, fallback: string) {
+/* ============================================================
+   CONFIGURATION
+============================================================ */
+
+const PAGE_SIZE = 12;
+
+const FILTERABLE_STATUSES: TourEnquiryStatus[] = [
+    "NEW",
+    "CONTACTED",
+    "QUOTED",
+    "ACCEPTED",
+    "CONVERTED",
+    "COMPLETED",
+    "LOST",
+];
+
+/** Happy-path journey shown in the progress tracker. */
+const JOURNEY: TourEnquiryStatus[] = [
+    "NEW",
+    "CONTACTED",
+    "QUOTED",
+    "ACCEPTED",
+    "CONVERTED",
+    "COMPLETED",
+];
+
+const STATUS_COPY: Record<
+    TourEnquiryStatus,
+    { label: string; description: string }
+> = {
+    NEW: {
+        label: "Received",
+        description: "We've received your enquiry and will be in touch shortly.",
+    },
+    CONTACTED: {
+        label: "In conversation",
+        description: "A safari specialist is working on your trip.",
+    },
+    QUOTED: {
+        label: "Quote ready",
+        description: "Your personalised quote is ready to review.",
+    },
+    ACCEPTED: {
+        label: "Awaiting payment",
+        description: "You accepted your quote. Complete your payment to confirm your trip.",
+    },
+    CONVERTED: {
+        label: "Booked",
+        description: "Your trip is confirmed. We can't wait to host you.",
+    },
+    COMPLETED: {
+        label: "Completed",
+        description: "We hope you had an unforgettable journey.",
+    },
+    LOST: {
+        label: "Closed",
+        description: "This enquiry is no longer active.",
+    },
+    ARCHIVED: {
+        label: "Archived",
+        description: "This enquiry has been archived.",
+    },
+};
+
+const STATUS_STYLES: Record<TourEnquiryStatus, string> = {
+    NEW: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-400",
+    CONTACTED:
+        "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-400",
+    QUOTED: "border-coral/30 bg-coral/10 text-coral",
+    ACCEPTED:
+        "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-400",
+    CONVERTED:
+        "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-400",
+    COMPLETED:
+        "border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-900/60 dark:bg-teal-950/30 dark:text-teal-400",
+    LOST: "border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-400",
+    ARCHIVED: "border-border bg-muted text-muted-foreground",
+};
+
+const STATUS_ICONS: Record<TourEnquiryStatus, React.ElementType> = {
+    NEW: Inbox,
+    CONTACTED: Clock3,
+    QUOTED: Send,
+    ACCEPTED: Wallet,
+    CONVERTED: Sparkles,
+    COMPLETED: CheckCircle2,
+    LOST: XCircle,
+    ARCHIVED: XCircle,
+};
+
+const FILTER_DOTS: Record<TourEnquiryStatus, string> = {
+    NEW: "bg-amber-500",
+    CONTACTED: "bg-blue-500",
+    QUOTED: "bg-coral",
+    ACCEPTED: "bg-amber-500",
+    CONVERTED: "bg-emerald-500",
+    COMPLETED: "bg-teal-500",
+    LOST: "bg-red-500",
+    ARCHIVED: "bg-muted-foreground",
+};
+
+const FILTER_OPTIONS: StatusFilterOption<TourEnquiryStatus | "ALL">[] = [
+    { value: "ALL", label: "All enquiries" },
+    ...FILTERABLE_STATUSES.map((s) => ({
+        value: s,
+        label: STATUS_COPY[s].label,
+        dotClassName: FILTER_DOTS[s],
+    })),
+];
+
+const ENTER = "animate-in fade-in slide-in-from-bottom-2 duration-500 motion-reduce:animate-none";
+const HERO_BG = "bg-gradient-to-br from-[#123D32] via-[#0F3329] to-[#0B2A22]";
+
+/* ============================================================
+   HELPERS
+============================================================ */
+
+function getApiErrorMessage(err: unknown, fallback: string) {
     return (err as ApiError)?.message || fallback;
 }
 
-function shortDate(iso?: string) {
+function formatDate(iso?: string) {
     if (!iso) return "—";
-    return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "—";
+
+    return date.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+    });
 }
 
-function isExpired(validUntil: string) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return new Date(validUntil) < today;
+function formatAmount(amount: number, currency: string) {
+    return `${currency} ${Number(amount || 0).toLocaleString()}`;
 }
 
-async function copy(text: string) {
+async function handleDownloadQuotePdf(enquiryId: string, quoteId: string) {
     try {
-        await navigator.clipboard.writeText(text);
-        toast.success("Copied");
-    } catch {
-        toast.error("Couldn't copy");
+        const blob = await enquiryApi.downloadQuotePdf(enquiryId, quoteId, false);
+
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+
+        anchor.href = url;
+        anchor.download = `quote-${quoteId}.pdf`;
+
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        toast.success("Your quote PDF has been downloaded.");
+    } catch (err) {
+        toast.error(getApiErrorMessage(err, "Couldn't download your quote PDF."));
     }
 }
 
-function CopyRow({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-muted-foreground">{label}</span>
-            <span className="inline-flex items-center gap-2 font-mono font-medium">
-                {value}
-                <button type="button" onClick={() => copy(value)} className="text-muted-foreground hover:text-foreground" aria-label={`Copy ${label}`}>
-                    <Copy className="h-3.5 w-3.5" />
-                </button>
-            </span>
-        </div>
-    );
+async function copyText(value: string, message: string) {
+    try {
+        await navigator.clipboard.writeText(value);
+        toast.success(message);
+    } catch {
+        toast.error("Couldn't copy to clipboard.");
+    }
 }
 
-function SubmissionBadge({ status }: { status: PaymentSubmissionResponse["status"] }) {
-    const map = {
-        PENDING_VERIFICATION: { label: "Awaiting verification", cls: "border-amber-200 bg-amber-50 text-amber-700", icon: Clock },
-        VERIFIED: { label: "Verified", cls: "border-emerald-200 bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
-        REJECTED: { label: "Rejected", cls: "border-red-200 bg-red-50 text-red-700", icon: XCircle },
-    } as const;
-    const { label, cls, icon: Icon } = map[status];
+/**
+ * The parent app/me/layout.tsx owns the shared Navbar,
+ * account navigation, page container and Footer.
+ * Customer pages must only render their own content.
+ */
+function PageShell({ children }: { children: React.ReactNode }) {
+    return <>{children}</>;
+}
+
+/* ============================================================
+   SMALL PIECES
+============================================================ */
+
+function StatusBadge({ status }: { status: TourEnquiryStatus }) {
+    const Icon = STATUS_ICONS[status] ?? Inbox;
+
     return (
-        <Badge variant="outline" className={`rounded-full text-[10px] ${cls}`}>
-            <Icon className="mr-1 h-3 w-3" />
-            {label}
+        <Badge
+            variant="outline"
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-bold tracking-wide ${STATUS_STYLES[status]}`}
+        >
+            <Icon className="h-3 w-3" />
+            {STATUS_COPY[status]?.label ?? status}
         </Badge>
     );
 }
 
-/* ───────────── Payment instructions ───────────── */
-
-function PaymentInstructions({ quote }: { quote: QuoteResponse }) {
+function SectionLabel({
+                          children,
+                          trailing,
+                      }: {
+    children: React.ReactNode;
+    trailing?: React.ReactNode;
+}) {
     return (
-        <div className="space-y-4 rounded-2xl border border-accent/30 bg-accent/[0.04] p-5">
-            <div>
-                <p className="text-sm font-semibold">How to pay</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                    Pay through either channel, then submit your transaction reference below so we can confirm your booking.
-                </p>
-            </div>
-
-            <div className="space-y-2 rounded-xl bg-background p-4">
-                <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
-                    <Smartphone className="h-3.5 w-3.5" /> M-Pesa Paybill
-                </p>
-                <CopyRow label="Business number" value={PAYMENT_DETAILS.mpesa.paybill} />
-                <CopyRow label="Account number" value={PAYMENT_DETAILS.mpesa.account} />
-            </div>
-
-            <div className="space-y-2 rounded-xl bg-background p-4">
-                <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
-                    <Landmark className="h-3.5 w-3.5" /> Bank transfer
-                </p>
-                <CopyRow label="Bank" value={PAYMENT_DETAILS.bank.name} />
-                <CopyRow label="Account name" value={PAYMENT_DETAILS.bank.accountName} />
-                <CopyRow label="Account number" value={PAYMENT_DETAILS.bank.accountNumber} />
-                <CopyRow label="Branch" value={PAYMENT_DETAILS.bank.branch} />
-                <CopyRow label="SWIFT/BIC" value={PAYMENT_DETAILS.bank.swift} />
-            </div>
-
-            <p className="text-[11px] leading-5 text-muted-foreground">
-                Quote reference: <span className="font-mono">{quote.id}</span>. For bank transfers, put it in the payment
-                description. For M-Pesa, keep the confirmation SMS. You'll need its transaction code.
-            </p>
+        <div className="flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight text-foreground">
+                <span className="h-4 w-1 rounded-full bg-coral" aria-hidden="true" />
+                {children}
+            </h2>
+            {trailing}
         </div>
     );
 }
 
-/* ───────────── Payment submission form ───────────── */
+function HeroBackdrop() {
+    return (
+        <>
+            <div
+                className="pointer-events-none absolute inset-0 opacity-[0.12]"
+                style={{
+                    backgroundImage:
+                        "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.6) 1px, transparent 0)",
+                    backgroundSize: "22px 22px",
+                }}
+                aria-hidden="true"
+            />
+            <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border border-white/10" />
+            <div className="pointer-events-none absolute -right-5 -top-9 h-36 w-36 rounded-full border border-white/10" />
+            <div className="pointer-events-none absolute -bottom-24 left-1/4 h-52 w-52 rounded-full bg-coral/15 blur-3xl" />
+        </>
+    );
+}
 
-function PaymentSubmissionForm({
-                                   enquiryId, quote, onSubmitted,
-                               }: {
-    enquiryId: string;
-    quote: QuoteResponse;
-    onSubmitted: () => void;
+/** Visual journey tracker: Received → Conversation → Quote → Booked → Completed */
+function ProgressTracker({ status }: { status: TourEnquiryStatus }) {
+    const closed = status === "LOST" || status === "ARCHIVED";
+    const current = JOURNEY.indexOf(status);
+
+    if (closed) {
+        return (
+            <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/[0.08] px-4 py-3 text-xs text-white/75">
+                <XCircle className="h-4 w-4 shrink-0 text-white/60" />
+                {STATUS_COPY[status].description}
+            </div>
+        );
+    }
+
+    return (
+        <ol
+            className="grid grid-cols-6 gap-1"
+            aria-label="Enquiry progress"
+        >
+            {JOURNEY.map((step, index) => {
+                const done = index < current;
+                const active = index === current;
+
+                return (
+                    <li key={step} className="relative flex flex-col items-center gap-2 text-center">
+                        {index > 0 && (
+                            <span
+                                className={`absolute right-1/2 top-[11px] h-0.5 w-full -translate-y-1/2 rounded-full ${
+                                    index <= current ? "bg-coral" : "bg-white/15"
+                                }`}
+                                aria-hidden="true"
+                            />
+                        )}
+
+                        <span
+                            className={`relative z-10 flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 transition-colors ${
+                                done
+                                    ? "border-coral bg-coral text-white"
+                                    : active
+                                        ? "border-coral bg-forest-950 text-coral ring-4 ring-coral/20"
+                                        : "border-white/20 bg-forest-950 text-transparent"
+                            }`}
+                        >
+                            {done ? (
+                                <Check className="h-3 w-3" />
+                            ) : (
+                                <span
+                                    className={`h-1.5 w-1.5 rounded-full ${
+                                        active ? "bg-coral" : "bg-transparent"
+                                    }`}
+                                />
+                            )}
+                        </span>
+
+                        <span
+                            className={`text-[9px] font-semibold leading-tight sm:text-[11px] ${
+                                active
+                                    ? "text-white"
+                                    : done
+                                        ? "text-white/70"
+                                        : "text-white/35"
+                            }`}
+                        >
+                            {STATUS_COPY[step].label}
+                        </span>
+                    </li>
+                );
+            })}
+        </ol>
+    );
+}
+
+function DetailItem({
+                        icon: Icon,
+                        label,
+                        children,
+                    }: {
+    icon: React.ElementType;
+    label: string;
+    children: React.ReactNode;
 }) {
-    const deposit = Math.round(quote.totalPrice * (PAYMENT_DETAILS.depositPercent / 100) * 100) / 100;
+    return (
+        <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-border/60 bg-background p-3.5 transition-colors hover:border-coral/25">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-coral/10 text-coral">
+                <Icon className="h-4 w-4" />
+            </span>
 
-    const [channel, setChannel] = useState<PaymentChannel>("MPESA");
-    const [referenceCode, setReferenceCode] = useState("");
-    const [amount, setAmount] = useState(String(deposit));
-    const [payerName, setPayerName] = useState("");
+            <div className="min-w-0">
+                <p className="text-[11px] font-medium text-muted-foreground">
+                    {label}
+                </p>
+                <div className="mt-1 break-words text-sm font-semibold text-foreground">
+                    {children}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function PriceBreakdown({ quote }: { quote: QuoteResponse }) {
+    return (
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">
+            {formatAmount(quote.pricePerAdult, quote.currency)}
+            {" / adult"}
+            {quote.pricePerChild
+                ? ` · ${formatAmount(quote.pricePerChild, quote.currency)} / child`
+                : ""}
+        </p>
+    );
+}
+
+function SupportCard({ title, text }: { title: string; text: string }) {
+    return (
+        <section className="rounded-2xl border border-border/70 bg-gradient-to-br from-muted/40 to-background p-5 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <p className="font-semibold text-foreground">{title}</p>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                        {text}
+                    </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 sm:flex">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-10 rounded-xl bg-background"
+                        asChild
+                    >
+                        <a href="mailto:support@kivanasafaris.com">
+                            <Mail className="h-3.5 w-3.5" />
+                            Email us
+                        </a>
+                    </Button>
+
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-10 rounded-xl bg-background"
+                        asChild
+                    >
+                        <a
+                            href="https://wa.me/254185528874"
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            WhatsApp
+                        </a>
+                    </Button>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/* ============================================================
+   ACCEPT QUOTE DIALOG
+============================================================ */
+function AcceptQuoteDialog({
+                               open,
+                               quote,
+                               onClose,
+                               onAccepted,
+                           }: {
+    open: boolean;
+    quote: QuoteResponse | null;
+    onClose: () => void;
+    onAccepted: () => void;
+}) {
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [agreed, setAgreed] = useState(false);
 
-    async function handleSubmit() {
-        const ref = referenceCode.trim().toUpperCase();
-        const amt = Number(amount);
+    // Always start unticked for each quote / each opening
+    useEffect(() => {
+        if (!open) setAgreed(false);
+    }, [open, quote?.id]);
 
-        if (!/^[A-Z0-9-]{6,40}$/.test(ref)) {
-            toast.error("Enter the transaction reference exactly as shown in your M-Pesa SMS or bank receipt.");
-            return;
-        }
-        if (!(amt > 0)) {
-            toast.error("Enter the amount you paid.");
-            return;
-        }
-        if (amt > quote.totalPrice) {
-            toast.error("The amount can't be more than the quote total.");
-            return;
-        }
-        if (!payerName.trim()) {
-            toast.error("Enter the name or phone number the payment was sent from.");
-            return;
-        }
+    const expired = quote?.validUntil
+        ? new Date(quote.validUntil).getTime() < Date.now()
+        : false;
+
+    async function handleAccept() {
+        if (!quote || isSubmitting || !agreed || expired) return;
 
         setIsSubmitting(true);
+
         try {
-            await paymentApi.submitPayment(enquiryId, quote.id, {
-                channel,
-                referenceCode: ref,
-                amountPaid: amt,
-                payerName: payerName.trim(),
+            await enquiryApi.acceptQuote(quote.enquiryId, quote.id, {
+                termsAccepted: true,
             });
-            toast.success("Payment reference submitted. We'll confirm it shortly.");
-            onSubmitted();
+
+            toast.success(
+                "Quote accepted. Follow the payment instructions provided by our team.",
+            );
+
+            onAccepted();
         } catch (err) {
-            toast.error(errMsg(err, "Couldn't submit your payment reference."));
+            toast.error(
+                getApiErrorMessage(
+                    err,
+                    "Couldn't accept the quote. Please try again.",
+                ),
+            );
         } finally {
             setIsSubmitting(false);
         }
     }
 
+    if (!quote) return null;
+
     return (
-        <div className="space-y-4 rounded-2xl border border-border/70 bg-card p-5">
-            <div>
-                <p className="text-sm font-semibold">I've made a payment</p>
-                <p className="mt-1 text-xs text-muted-foreground">Submit the details of the payment you just sent.</p>
-            </div>
+        <Dialog
+            open={open}
+            // Don't let overlay click / Esc dismiss while the request is in flight
+            onOpenChange={(value) => {
+                if (!value && !isSubmitting) onClose();
+            }}
+        >
+            {/*
+              Header stays pinned, body scrolls, actions stay pinned.
+              The built-in close (X) is hidden (hideClose): the header renders its own,
+              in normal flow, so it's visible on the dark background.
+            */}
+            <DialogContent
+                hideClose
+                overlayClassName="bg-[#0A0F12]/85 backdrop-blur-md"
+                className="flex max-h-[92dvh] w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden rounded-3xl border-border/60 p-0 sm:max-w-md"
+            >
+                {/* ───────────── Header ───────────── */}
+                <div className="relative isolate shrink-0 overflow-hidden bg-gradient-to-br from-[#123D32] via-[#0F3329] to-[#0B2A22] text-white">
+                    <HeroBackdrop />
 
-            <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                    <Label className="text-xs">Paid via</Label>
-                    <Select value={channel} onValueChange={(v) => setChannel(v as PaymentChannel)}>
-                        <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="MPESA">M-Pesa Paybill</SelectItem>
-                            <SelectItem value="BANK_TRANSFER">Bank transfer</SelectItem>
-                        </SelectContent>
-                    </Select>
+                    <DialogHeader className="relative space-y-0 p-0 text-left sm:text-left">
+                        {/* gap-based spacing: immune to DialogHeader's space-y rules */}
+                        <div className="flex flex-col gap-4 px-5 pb-5 pt-4 sm:px-6 sm:pb-6 sm:pt-5">
+                            <div className="flex items-center justify-between gap-3">
+                                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/15 bg-white/10 backdrop-blur-sm">
+                                    <Sparkles className="h-5 w-5 text-coral" aria-hidden="true" />
+                                </span>
+
+                                <button
+                                    type="button"
+                                    onClick={onClose}
+                                    disabled={isSubmitting}
+                                    aria-label="Close"
+                                    className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/90 transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral disabled:pointer-events-none disabled:opacity-50"
+                                >
+                                    <X className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                            </div>
+
+                            <div className="flex flex-col gap-1.5">
+                                <DialogTitle className="font-display text-xl font-semibold leading-tight text-white sm:text-2xl">
+                                    Ready for your adventure?
+                                </DialogTitle>
+
+                                <DialogDescription className="text-sm leading-6 text-white/70">
+                                    Review your quote and confirm that you would like to
+                                    proceed.
+                                </DialogDescription>
+                            </div>
+                        </div>
+                    </DialogHeader>
                 </div>
 
-                <div className="space-y-1.5">
-                    <Label className="text-xs">Transaction reference</Label>
-                    <Input
-                        value={referenceCode}
-                        onChange={(e) => setReferenceCode(e.target.value.toUpperCase())}
-                        placeholder={channel === "MPESA" ? "e.g. SGH7K2L9XQ" : "Bank reference"}
-                        autoComplete="off"
-                        className="rounded-xl font-mono"
-                    />
-                </div>
+                {/* ───────────── Scrolling body ───────────── */}
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                    <div className="flex flex-col gap-4 p-5 sm:p-6">
+                        {/* Total */}
+                        <div className="rounded-2xl border border-coral/20 bg-gradient-to-br from-coral/[0.08] to-transparent p-4">
+                            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-coral">
+                                Your quoted total
+                            </p>
 
-                <div className="space-y-1.5">
-                    <Label className="text-xs">Amount paid ({quote.currency})</Label>
-                    <Input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="rounded-xl" />
-                    <div className="flex gap-3 text-[11px]">
-                        <button type="button" className="font-medium text-primary hover:underline" onClick={() => setAmount(String(deposit))}>
-                            Deposit ({PAYMENT_DETAILS.depositPercent}%)
-                        </button>
-                        <button type="button" className="font-medium text-primary hover:underline" onClick={() => setAmount(String(quote.totalPrice))}>
-                            Full amount
-                        </button>
+                            <p className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground">
+                                {formatAmount(quote.totalPrice, quote.currency)}
+                            </p>
+
+                            <PriceBreakdown quote={quote} />
+                        </div>
+
+                        {/* Validity */}
+                        {expired ? (
+                            <div
+                                role="alert"
+                                className="flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/5 p-3.5 text-xs leading-5 text-destructive"
+                            >
+                                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                                <span>
+                                    This quote expired on{" "}
+                                    <span className="font-semibold">
+                                        {formatDate(quote.validUntil)}
+                                    </span>
+                                    . Please contact us for an updated quote.
+                                </span>
+                            </div>
+                        ) : (
+                            quote.validUntil && (
+                                <p className="text-center text-xs text-muted-foreground">
+                                    This quote is valid until{" "}
+                                    <span className="font-semibold text-foreground">
+                                        {formatDate(quote.validUntil)}
+                                    </span>
+                                </p>
+                            )
+                        )}
+
+                        {/* What's included */}
+                        {quote.inclusionsNote && (
+                            <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                                    What&apos;s included
+                                </p>
+                                <p className="mt-2 max-h-28 overflow-y-auto whitespace-pre-wrap text-xs leading-5 text-foreground/80">
+                                    {quote.inclusionsNote}
+                                </p>
+                            </div>
+                        )}
+
+                        {/* Explicit agreement */}
+                        <label
+                            className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors ${
+                                agreed
+                                    ? "border-coral/30 bg-coral/[0.05]"
+                                    : "border-border/70 bg-muted/30 hover:bg-muted/50"
+                            } ${isSubmitting || expired ? "pointer-events-none opacity-60" : ""}`}
+                        >
+                            <input
+                                type="checkbox"
+                                checked={agreed}
+                                onChange={(event) => setAgreed(event.target.checked)}
+                                disabled={isSubmitting || expired}
+                                className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-coral"
+                            />
+
+                            <span className="min-w-0">
+                                <span className="block text-sm font-semibold">
+                                    I agree to the quote and payment terms
+                                </span>
+                                <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+                                    By accepting, you confirm the quoted price and payment
+                                    terms. Payment instructions will be provided after
+                                    acceptance.
+                                </span>
+                            </span>
+                        </label>
                     </div>
                 </div>
 
-                <div className="space-y-1.5">
-                    <Label className="text-xs">Name or phone number used to pay</Label>
-                    <Input
-                        value={payerName}
-                        onChange={(e) => setPayerName(e.target.value)}
-                        placeholder="e.g. 07XX XXX XXX or account holder name"
-                        className="rounded-xl"
-                    />
-                </div>
-            </div>
+                {/* ───────────── Pinned actions ───────────── */}
+                <div className="shrink-0 border-t border-border/60 bg-background px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-4">
+                    <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:space-x-0">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={onClose}
+                            disabled={isSubmitting}
+                            className="h-11 w-full rounded-xl sm:w-auto"
+                        >
+                            Not now
+                        </Button>
 
-            <Button className="w-full rounded-xl" onClick={handleSubmit} disabled={isSubmitting}>
-                {isSubmitting ? "Submitting…" : "Submit payment reference"}
-            </Button>
+                        <Button
+                            type="button"
+                            variant="accent"
+                            onClick={handleAccept}
+                            disabled={isSubmitting || !agreed || expired}
+                            className="h-11 w-full rounded-xl shadow-sm sm:flex-1"
+                        >
+                            {isSubmitting ? (
+                                <>
+                                    <RefreshCw className="h-4 w-4 animate-spin" />
+                                    Accepting…
+                                </>
+                            ) : (
+                                <>
+                                    <Check className="h-4 w-4" />
+                                    Accept quote
+                                </>
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/* ============================================================
+   ENQUIRY DETAIL VIEW
+============================================================ */
+
+function EnquiryDetailPanel({
+                                detail,
+                                onBack,
+                                onRefresh,
+                            }: {
+    detail: EnquiryDetailResponse;
+    onBack: () => void;
+    onRefresh: () => void;
+}) {
+    const [acceptingQuote, setAcceptingQuote] =
+        useState<QuoteResponse | null>(null);
+
+    const statusInfo = STATUS_COPY[detail.status];
+    const latestSentQuote = detail.quotes.find((q) => q.status === "SENT");
+    const previousQuotes = detail.quotes.filter((q) => q.status !== "SENT");
+
+    return (
+        <div className={`space-y-5 sm:space-y-6 ${ENTER}`}>
+            <button
+                type="button"
+                onClick={onBack}
+                className="group inline-flex items-center gap-2 rounded-lg py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+            >
+                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background transition-all group-hover:-translate-x-0.5 group-hover:border-coral/40 group-hover:bg-coral/5">
+                    <ArrowLeft className="h-4 w-4" />
+                </span>
+                Back to my enquiries
+            </button>
+
+            {/* Hero */}
+            <section className={`relative isolate overflow-hidden rounded-3xl ${HERO_BG} p-5 text-white shadow-xl shadow-emerald-950/10 sm:p-8`}>
+                <HeroBackdrop />
+
+                <div className="relative z-10">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/80 backdrop-blur-sm">
+                            <MapPin className="h-3 w-3 text-coral" />
+                            Your safari enquiry
+                        </span>
+
+                        <StatusBadge status={detail.status} />
+                    </div>
+
+                    <h1 className="mt-5 max-w-2xl text-balance font-display text-2xl font-semibold leading-tight tracking-tight sm:text-4xl">
+                        {detail.tourName}
+                    </h1>
+
+                    <p className="mt-2 max-w-lg text-sm leading-6 text-white/65">
+                        {statusInfo?.description ??
+                            "Track the progress of your safari enquiry."}
+                    </p>
+
+                    <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/60">
+                        <span className="inline-flex items-center gap-1.5">
+                            <CalendarDays className="h-3.5 w-3.5" />
+                            Submitted {formatDate(detail.createdDate)}
+                        </span>
+
+                        {detail.bookingReference && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    copyText(
+                                        detail.bookingReference!,
+                                        "Booking reference copied.",
+                                    )
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 font-semibold text-white/85 transition-colors hover:bg-white/15"
+                                aria-label="Copy booking reference"
+                            >
+                                Ref: {detail.bookingReference}
+                                <Copy className="h-3 w-3" />
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="mt-7 rounded-2xl border border-white/10 bg-black/10 p-4 backdrop-blur-sm sm:p-5">
+                        <ProgressTracker status={detail.status} />
+                    </div>
+                </div>
+            </section>
+
+            {/* Accepted: payment is the next step (the full payment flow lives on the enquiry page) */}
+            {detail.status === "ACCEPTED" && (
+                <section className="flex flex-col gap-3 rounded-2xl border border-amber-300/60 bg-gradient-to-r from-amber-500/[0.09] to-transparent p-4 sm:flex-row sm:items-center">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                            <Wallet className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                            <p className="text-sm font-semibold text-foreground">
+                                Complete your payment to confirm your trip
+                            </p>
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                See how to pay, then send us your transaction code. We verify it before your booking is created.
+                            </p>
+                        </div>
+                    </div>
+                    <Button asChild variant="accent" className="h-10 w-full rounded-xl sm:w-auto">
+                        <Link href={`/me/enquiries/${detail.id}`}>
+                            Pay now
+                            <ArrowRight className="h-4 w-4" />
+                        </Link>
+                    </Button>
+                </section>
+            )}
+
+            {/* Quote ready */}
+            {latestSentQuote && (
+                <section className="relative overflow-hidden rounded-3xl border border-coral/30 bg-gradient-to-br from-coral/[0.11] via-background to-background p-5 shadow-lg shadow-coral/5 sm:p-7">
+                    <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-coral/[0.1] blur-3xl" />
+
+                    <div className="relative">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-coral">
+                                    <Sparkles className="h-3.5 w-3.5" />
+                                    Your personalised quote is ready
+                                </div>
+
+                                <p className="mt-3 font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+                                    {formatAmount(
+                                        latestSentQuote.totalPrice,
+                                        latestSentQuote.currency,
+                                    )}
+                                </p>
+
+                                <PriceBreakdown quote={latestSentQuote} />
+                            </div>
+
+                            <Badge
+                                variant="outline"
+                                className="rounded-full border-coral/30 bg-coral/10 px-3 py-1 text-[10px] font-bold text-coral"
+                            >
+                                Awaiting response
+                            </Badge>
+                        </div>
+
+                        {latestSentQuote.inclusionsNote && (
+                            <div className="mt-5 rounded-2xl border border-border/60 bg-background/80 p-4 backdrop-blur-sm">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                                    What's included
+                                </p>
+                                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground/80">
+                                    {latestSentQuote.inclusionsNote}
+                                </p>
+                            </div>
+                        )}
+
+                        {latestSentQuote.validUntil && (
+                            <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <Clock3 className="h-3.5 w-3.5" />
+                                Valid until{" "}
+                                <span className="font-semibold text-foreground">
+                                    {formatDate(latestSentQuote.validUntil)}
+                                </span>
+                            </p>
+                        )}
+
+                        <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                            <Button
+                                type="button"
+                                variant="accent"
+                                className="h-12 w-full rounded-xl text-sm font-semibold shadow-md transition-transform active:scale-[0.99]"
+                                onClick={() => setAcceptingQuote(latestSentQuote)}
+                            >
+                                <CheckCircle2 className="h-4 w-4" />
+                                Accept this quote
+                            </Button>
+
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="h-12 w-full rounded-xl bg-background/80"
+                                onClick={() =>
+                                    handleDownloadQuotePdf(
+                                        detail.id,
+                                        latestSentQuote.id,
+                                    )
+                                }
+                            >
+                                <ArrowDownToLine className="h-4 w-4" />
+                                Download quote PDF
+                            </Button>
+                        </div>
+                    </div>
+                </section>
+            )}
+
+            {/* Trip details */}
+            <Card className="overflow-hidden rounded-3xl border-border/70 shadow-sm">
+                <CardContent className="p-5 sm:p-7">
+                    <SectionLabel>Trip details</SectionLabel>
+
+                    <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <DetailItem icon={CalendarDays} label="Preferred travel date">
+                            {formatDate(detail.preferredDate)}
+                            {detail.flexibleDates && (
+                                <span className="ml-2 rounded-full bg-coral/10 px-2 py-0.5 text-[10px] font-semibold text-coral">
+                                    Flexible
+                                </span>
+                            )}
+                        </DetailItem>
+
+                        <DetailItem icon={Users} label="Travellers">
+                            {detail.groupSizeAdults ?? 0} adults
+                            {detail.groupSizeChildren
+                                ? `, ${detail.groupSizeChildren} children`
+                                : ""}
+                        </DetailItem>
+
+                        {detail.budgetRange && (
+                            <DetailItem icon={Wallet} label="Budget range">
+                                {detail.budgetRange}
+                            </DetailItem>
+                        )}
+
+                        {detail.travelStartDate && detail.travelEndDate && (
+                            <DetailItem icon={CalendarDays} label="Confirmed travel dates">
+                                {formatDate(detail.travelStartDate)} –{" "}
+                                {formatDate(detail.travelEndDate)}
+                            </DetailItem>
+                        )}
+
+                        {detail.bookingReference && (
+                            <DetailItem icon={CheckCircle2} label="Booking reference">
+                                {detail.bookingReference}
+                            </DetailItem>
+                        )}
+                    </div>
+
+                    {detail.requirements && (
+                        <>
+                            <Separator className="my-6" />
+
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                                    Your message
+                                </p>
+                                <p className="mt-3 whitespace-pre-wrap rounded-2xl bg-muted/30 p-4 text-sm leading-7 text-foreground/80">
+                                    {detail.requirements}
+                                </p>
+                            </div>
+                        </>
+                    )}
+                </CardContent>
+            </Card>
+
+            {/* Quote history */}
+            {previousQuotes.length > 0 && (
+                <Card className="overflow-hidden rounded-3xl border-border/70 shadow-sm">
+                    <CardContent className="p-5 sm:p-7">
+                        <SectionLabel>Quote history</SectionLabel>
+
+                        <div className="mt-5 space-y-3">
+                            {previousQuotes.map((quote) => (
+                                <div
+                                    key={quote.id}
+                                    className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-muted/20 p-4 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="font-display text-lg font-semibold">
+                                            {formatAmount(
+                                                quote.totalPrice,
+                                                quote.currency,
+                                            )}
+                                        </p>
+
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            Valid until {formatDate(quote.validUntil)}
+                                        </p>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Badge
+                                            variant="outline"
+                                            className="rounded-full text-[10px]"
+                                        >
+                                            {quote.status.replace(/_/g, " ")}
+                                        </Badge>
+
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-9 rounded-lg"
+                                            onClick={() =>
+                                                handleDownloadQuotePdf(
+                                                    detail.id,
+                                                    quote.id,
+                                                )
+                                            }
+                                        >
+                                            <ArrowDownToLine className="h-3.5 w-3.5" />
+                                            PDF
+                                        </Button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+
+            {/* Activity */}
+            {detail.activity.length > 0 && (
+                <Card className="overflow-hidden rounded-3xl border-border/70 shadow-sm">
+                    <CardContent className="p-5 sm:p-7">
+                        <SectionLabel>Enquiry activity</SectionLabel>
+
+                        <div className="mt-6">
+                            {detail.activity.map((event, index) => (
+                                <div
+                                    key={event.id}
+                                    className="relative flex gap-4 pb-6 last:pb-0"
+                                >
+                                    {index !== detail.activity.length - 1 && (
+                                        <div className="absolute bottom-0 left-[7px] top-5 w-px bg-gradient-to-b from-coral/40 to-border" />
+                                    )}
+
+                                    <div className="relative z-10 mt-1 h-3.5 w-3.5 shrink-0 rounded-full border-[3px] border-coral/30 bg-coral" />
+
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-sm font-medium leading-6 first-letter:uppercase">
+                                            {event.note ||
+                                                event.action
+                                                    .replace(/_/g, " ")
+                                                    .toLowerCase()}
+                                        </p>
+
+                                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                            {formatDate(event.createdDate)}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+
+            <SupportCard
+                title="Need a little help?"
+                text="Our safari team is happy to help with your enquiry."
+            />
+
+            <AcceptQuoteDialog
+                open={!!acceptingQuote}
+                quote={acceptingQuote}
+                onClose={() => setAcceptingQuote(null)}
+                onAccepted={() => {
+                    setAcceptingQuote(null);
+                    onRefresh();
+                }}
+            />
         </div>
     );
 }
 
-/* ───────────── Quote card with accept flow ───────────── */
+/* ============================================================
+   LOADING STATES
+============================================================ */
 
-function QuoteCard({
-                       quote, onDownload, onAccept, isAccepting,
-                   }: {
-    quote: QuoteResponse;
-    onDownload: () => void;
-    onAccept: () => void;
-    isAccepting: boolean;
+function DetailSkeleton() {
+    return (
+        <div className="space-y-5">
+            <Skeleton className="h-9 w-48 rounded-full" />
+            <Skeleton className="h-64 w-full rounded-3xl" />
+            <Skeleton className="h-48 w-full rounded-3xl" />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Skeleton className="h-20 rounded-2xl" />
+                <Skeleton className="h-20 rounded-2xl" />
+            </div>
+        </div>
+    );
+}
+
+/* ============================================================
+   ENQUIRY CARD
+============================================================ */
+
+function EnquiryCard({
+                         enquiry,
+                         index,
+                         onOpen,
+                     }: {
+    enquiry: EnquirySummaryResponse;
+    index: number;
+    onOpen: (id: string) => void;
 }) {
-    const [agreed, setAgreed] = useState(false);
-    const [reviewing, setReviewing] = useState(false);
-    const expired = isExpired(quote.validUntil);
+    const isQuoted = enquiry.status === "QUOTED";
 
     return (
-        <Card>
-            <CardContent className="space-y-4 p-5">
-                <div className="flex items-start justify-between gap-3">
-                    <div>
-                        <p className="font-display text-2xl font-semibold">{formatCurrency(quote.totalPrice, quote.currency)}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {quote.adultCount} adult{quote.adultCount !== 1 ? "s" : ""} × {formatCurrency(quote.pricePerAdult, quote.currency)}
-                            {quote.childCount > 0 && quote.pricePerChild != null
-                                ? ` + ${quote.childCount} child${quote.childCount !== 1 ? "ren" : ""} × ${formatCurrency(quote.pricePerChild, quote.currency)}`
-                                : ""}
-                        </p>
+        <Card
+            style={{ animationDelay: `${Math.min(index * 50, 250)}ms` }}
+            className={`group relative overflow-hidden rounded-2xl border shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-foreground/[0.05] ${ENTER} ${
+                isQuoted
+                    ? "border-coral/30 bg-gradient-to-br from-coral/[0.06] to-background"
+                    : "border-border/70 hover:border-coral/25"
+            }`}
+        >
+            {isQuoted && (
+                <span
+                    className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-coral to-coral/40"
+                    aria-hidden="true"
+                />
+            )}
+
+            <CardContent className="p-0">
+                <button
+                    type="button"
+                    onClick={() => onOpen(enquiry.id)}
+                    className="w-full p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-coral sm:p-5"
+                    aria-label={`View enquiry for ${enquiry.tourName}`}
+                >
+                    <div className="flex items-start gap-3 sm:gap-4">
+                        <div
+                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12 ${
+                                isQuoted
+                                    ? "bg-coral/10 text-coral"
+                                    : "bg-forest-900/[0.07] text-forest-900 dark:bg-emerald-400/10 dark:text-emerald-400"
+                            }`}
+                        >
+                            {isQuoted ? (
+                                <Sparkles className="h-5 w-5" />
+                            ) : (
+                                <MapPin className="h-5 w-5" />
+                            )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+                                <div className="min-w-0">
+                                    <h3 className="line-clamp-2 font-display text-base font-semibold leading-snug text-foreground transition-colors group-hover:text-coral sm:text-lg">
+                                        {enquiry.tourName}
+                                    </h3>
+
+                                    <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                                        <CalendarDays className="h-3 w-3" />
+                                        Submitted {formatDate(enquiry.createdDate)}
+                                    </p>
+                                </div>
+
+                                <div className="flex items-center justify-between gap-3 sm:justify-end">
+                                    <StatusBadge status={enquiry.status} />
+
+                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition-all group-hover:border-coral/30 group-hover:bg-coral/5 group-hover:text-coral">
+                                        <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                                    </span>
+                                </div>
+                            </div>
+
+                            {isQuoted && (
+                                <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-coral/10 px-2.5 py-1 text-[11px] font-semibold text-coral">
+                                    <Sparkles className="h-3 w-3" />
+                                    Your quote is ready to review
+                                </p>
+                            )}
+                        </div>
                     </div>
-                    <Badge variant="outline" className="rounded-full text-[10px]">
-                        {expired && quote.status === "SENT" ? "EXPIRED" : quote.status}
-                    </Badge>
-                </div>
-
-                <p className="text-xs text-muted-foreground">
-                    Valid until <span className="font-medium text-foreground">{shortDate(quote.validUntil)}</span>
-                </p>
-                {quote.inclusionsNote && (
-                    <p className="whitespace-pre-wrap rounded-xl bg-muted/40 p-3 text-xs leading-5 text-muted-foreground">{quote.inclusionsNote}</p>
-                )}
-
-                <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" className="rounded-xl" onClick={onDownload}>
-                        <Download className="mr-1.5 h-3.5 w-3.5" />
-                        Download quote (PDF)
-                    </Button>
-                    {quote.status === "SENT" && !expired && !reviewing && (
-                        <Button size="sm" className="rounded-xl" onClick={() => setReviewing(true)}>
-                            Review terms & accept
-                        </Button>
-                    )}
-                </div>
-
-                {quote.status === "SENT" && expired && (
-                    <p className="text-xs text-destructive">This quote has expired. Please contact us for an updated quote.</p>
-                )}
-
-                {quote.status === "SENT" && !expired && reviewing && (
-                    <div className="space-y-3 rounded-xl border border-border/70 p-4">
-                        <p className="inline-flex items-center gap-1.5 text-xs font-semibold">
-                            <ShieldCheck className="h-3.5 w-3.5" /> Payment terms
-                        </p>
-                        <ul className="list-disc space-y-1 pl-4 text-xs leading-5 text-muted-foreground">
-                            {PAYMENT_TERMS.map((term) => <li key={term}>{term}</li>)}
-                        </ul>
-                        <label className="flex items-start gap-2 text-xs">
-                            <input
-                                type="checkbox"
-                                checked={agreed}
-                                onChange={(e) => setAgreed(e.target.checked)}
-                                className="mt-0.5 h-4 w-4"
-                            />
-                            <span>I have read and agree to the payment terms above.</span>
-                        </label>
-                        <Button className="w-full rounded-xl" onClick={onAccept} disabled={!agreed || isAccepting}>
-                            {isAccepting ? "Accepting…" : "Accept quote"}
-                        </Button>
-                    </div>
-                )}
+                </button>
             </CardContent>
         </Card>
     );
 }
 
-/* ───────────── Page ───────────── */
+/* ============================================================
+   MAIN PAGE
+============================================================ */
 
-export default function MyEnquiryPage() {
-    const { id } = useParams<{ id: string }>();
+export default function MyEnquiriesPage() {
+    const [enquiries, setEnquiries] = useState<EnquirySummaryResponse[]>([]);
 
-    const [detail, setDetail] = useState<EnquiryDetailResponse | null>(null);
-    const [submissions, setSubmissions] = useState<PaymentSubmissionResponse[]>([]);
+    const [page, setPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const [acceptingId, setAcceptingId] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
-    const load = useCallback(async () => {
-        try {
-            setDetail(await enquiryApi.myEnquiryDetail(id));
-            setError(null);
-        } catch (err) {
-            setError(errMsg(err, "Couldn't load your enquiry."));
-            setIsLoading(false);
-            return;
-        }
-        try {
-            setSubmissions(await paymentApi.listMine(id));
-        } catch (err) {
-            toast.error(errMsg(err, "Couldn't load your payment history."));
-        }
-        setIsLoading(false);
-    }, [id]);
+    const [statusFilter, setStatusFilter] = useState<
+        TourEnquiryStatus | "ALL"
+    >("ALL");
 
-    useEffect(() => { load(); }, [load]);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [detail, setDetail] = useState<EnquiryDetailResponse | null>(null);
+    const [detailLoading, setDetailLoading] = useState(false);
 
-    // Customers never see draft quotes.
-    const quotes = useMemo(
-        () => (detail?.quotes ?? []).filter((q) => q.status !== "DRAFT"),
-        [detail],
+    const load = useCallback(
+        async (targetPage = 0) => {
+            setIsLoading(true);
+            setLoadError(null);
+
+            try {
+                const data = await enquiryApi.myEnquiries(
+                    statusFilter === "ALL" ? undefined : statusFilter,
+                    targetPage,
+                    PAGE_SIZE,
+                );
+
+                setEnquiries(Array.isArray(data?.content) ? data.content : []);
+                setTotalPages(data?.totalPages ?? 0);
+                setPage(targetPage);
+            } catch (err) {
+                setLoadError(
+                    getApiErrorMessage(err, "Couldn't load your enquiries."),
+                );
+                setEnquiries([]);
+            } finally {
+                setIsLoading(false);
+            }
+        },
+        [statusFilter],
     );
-    const acceptedQuote = quotes.find((q) => q.status === "ACCEPTED");
-    const quoteSubmissions = submissions.filter((s) => s.quoteId === acceptedQuote?.id);
-    const hasPending = quoteSubmissions.some((s) => s.status === "PENDING_VERIFICATION");
-    const hasVerified = quoteSubmissions.some((s) => s.status === "VERIFIED");
 
-    async function handleDownload(quoteId: string) {
-        try {
-            const blob = await enquiryApi.downloadQuotePdf(id, quoteId, false);
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `damuchi-quote-${quoteId.slice(0, 8)}.pdf`;
-            a.click();
-            URL.revokeObjectURL(url);
-        } catch (err) {
-            toast.error(errMsg(err, "Couldn't download the quote."));
-        }
-    }
+    useEffect(() => {
+        load(0);
+    }, [load]);
 
-    async function handleAccept(quoteId: string) {
-        setAcceptingId(quoteId);
+    const openDetail = useCallback(async (id: string) => {
+        setSelectedId(id);
+        setDetail(null);
+        setDetailLoading(true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
         try {
-            await enquiryApi.acceptQuote(id, quoteId, { termsAccepted: true });
-            toast.success("Quote accepted. Follow the payment steps below.");
-            await load();
+            const data = await enquiryApi.myEnquiryDetail(id);
+            setDetail(data);
         } catch (err) {
-            toast.error(errMsg(err, "Couldn't accept the quote."));
+            toast.error(getApiErrorMessage(err, "Couldn't load this enquiry."));
+            setSelectedId(null);
         } finally {
-            setAcceptingId(null);
+            setDetailLoading(false);
         }
-    }
+    }, []);
 
-    if (isLoading) {
+    const refreshDetail = useCallback(async () => {
+        if (!selectedId) return;
+
+        try {
+            const data = await enquiryApi.myEnquiryDetail(selectedId);
+            setDetail(data);
+            await load(page);
+        } catch (err) {
+            toast.error(getApiErrorMessage(err, "Couldn't refresh this enquiry."));
+        }
+    }, [selectedId, page, load]);
+
+    const summary = useMemo(
+        () => ({
+            total: enquiries.length,
+            awaitingResponse: enquiries.filter((i) => i.status === "QUOTED")
+                .length,
+            inProgress: enquiries.filter(
+                (i) => i.status === "NEW" || i.status === "CONTACTED",
+            ).length,
+        }),
+        [enquiries],
+    );
+
+    const firstQuoted = enquiries.find((e) => e.status === "QUOTED");
+
+    /* Detail view */
+    if (selectedId) {
         return (
-            <div className="mx-auto max-w-3xl space-y-4 p-6">
-                <Skeleton className="h-10 w-2/3" />
-                <Skeleton className="h-40 w-full rounded-2xl" />
-                <Skeleton className="h-64 w-full rounded-2xl" />
-            </div>
-        );
-    }
-
-    if (error || !detail) {
-        return (
-            <div className="mx-auto max-w-3xl p-6">
-                <EmptyState icon={AlertTriangle} title="Couldn't load your enquiry" description={error ?? "Please try again."} />
-            </div>
-        );
-    }
-
-    return (
-        <div className="mx-auto max-w-3xl space-y-6 p-6 pb-16">
-            <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">Your enquiry</p>
-                <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">{detail.tourName}</h1>
-            </div>
-
-            {detail.bookingReference && (
-                <div className="space-y-1 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-                    <p className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-800">
-                        <CheckCircle2 className="h-4 w-4" /> Booking confirmed
-                    </p>
-                    <p className="text-sm text-emerald-900">
-                        Reference <span className="font-mono font-semibold">{detail.bookingReference}</span>
-                        {detail.travelStartDate ? ` · ${shortDate(detail.travelStartDate)} → ${shortDate(detail.travelEndDate)}` : ""}
-                    </p>
-                    <p className="text-xs text-emerald-800">
-                        We've emailed your itinerary and pickup details. Any remaining balance is due 14 days before travel.
-                    </p>
-                </div>
-            )}
-
-            <section className="space-y-3">
-                <h2 className="text-sm font-semibold">Quotes</h2>
-                {quotes.length === 0 ? (
-                    <EmptyState icon={Clock} title="No quote yet" description="We'll email you as soon as your quote is ready." />
-                ) : (
-                    quotes.map((q) => (
-                        <QuoteCard
-                            key={q.id}
-                            quote={q}
-                            onDownload={() => handleDownload(q.id)}
-                            onAccept={() => handleAccept(q.id)}
-                            isAccepting={acceptingId === q.id}
-                        />
-                    ))
-                )}
-            </section>
-
-            {acceptedQuote && !detail.bookingReference && (
-                <section className="space-y-4">
-                    <h2 className="text-sm font-semibold">Payment</h2>
-
-                    {hasVerified ? (
-                        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-                            Your payment is verified. We're preparing your booking and will email you the details.
-                        </div>
-                    ) : hasPending ? (
-                        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                            We've received your payment reference and are checking it against our records. We'll email you once it's confirmed.
-                        </div>
+            <PageShell>
+                <div className="mx-auto w-full max-w-4xl">
+                    {detailLoading || !detail ? (
+                        <DetailSkeleton />
                     ) : (
-                        <>
-                            <PaymentInstructions quote={acceptedQuote} />
-                            <PaymentSubmissionForm enquiryId={id} quote={acceptedQuote} onSubmitted={load} />
-                        </>
+                        <EnquiryDetailPanel
+                            detail={detail}
+                            onBack={() => {
+                                setSelectedId(null);
+                                setDetail(null);
+                            }}
+                            onRefresh={refreshDetail}
+                        />
                     )}
+                </div>
+            </PageShell>
+        );
+    }
 
-                    {quoteSubmissions.length > 0 && (
-                        <div className="space-y-2">
-                            <p className="text-xs font-semibold text-muted-foreground">Your payment submissions</p>
-                            {quoteSubmissions.map((s) => (
-                                <Card key={s.id}>
-                                    <CardContent className="space-y-1 p-4">
-                                        <div className="flex items-center justify-between gap-3">
-                                            <p className="font-mono text-sm font-medium">{s.referenceCode}</p>
-                                            <SubmissionBadge status={s.status} />
-                                        </div>
-                                        <p className="text-xs text-muted-foreground">
-                                            {formatCurrency(s.amountPaid, s.currency)} · {s.channel === "MPESA" ? "M-Pesa" : "Bank transfer"} · {shortDate(s.createdDate)}
-                                        </p>
-                                        {s.status === "REJECTED" && s.rejectionReason && (
-                                            <p className="rounded-lg bg-red-50 p-2 text-xs text-red-700">{s.rejectionReason}</p>
-                                        )}
-                                    </CardContent>
-                                </Card>
+    const stats = [
+        {
+            label: "On this page",
+            value: summary.total,
+            icon: Inbox,
+        },
+        {
+            label: "In progress",
+            value: summary.inProgress,
+            icon: Clock3,
+        },
+        {
+            label: "Quotes to review",
+            value: summary.awaitingResponse,
+            icon: Sparkles,
+            highlight: true,
+        },
+    ];
+
+    /* Enquiry list */
+    return (
+        <PageShell>
+            <div className="mx-auto w-full max-w-5xl space-y-6 pb-8 sm:space-y-8">
+                {/* Hero + stats */}
+                <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#123D32] via-[#0F3329] to-[#0B2A22] p-6 text-white shadow-xl shadow-emerald-950/10 sm:p-8">
+                    <HeroBackdrop />
+
+                    <div className="relative flex flex-col gap-6 sm:gap-7">
+                        <div className="flex items-start justify-between gap-4">
+                            <div className="min-w-0">
+                                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/80 backdrop-blur-sm">
+                                    <Send className="h-3 w-3 text-coral" />
+                                    Trip enquiries
+                                </span>
+
+                                <h1 className="mt-4 text-balance font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+                                    My safari enquiries
+                                </h1>
+
+                                <p className="mt-2 max-w-md text-sm leading-6 text-white/65">
+                                    Follow every request from first hello to
+                                    confirmed adventure.
+                                </p>
+                            </div>
+
+                            <Button
+                                type="button"
+                                size="icon"
+                                variant="outline"
+                                onClick={() => load(page)}
+                                disabled={isLoading}
+                                aria-label="Refresh enquiries"
+                                title="Refresh enquiries"
+                                className="h-11 w-11 shrink-0 rounded-xl border-white/20 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white"
+                            >
+                                <RefreshCw
+                                    className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
+                                />
+                            </Button>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                            {stats.map(({ label, value, icon: Icon, highlight }) => (
+                                <div
+                                    key={label}
+                                    className={`rounded-2xl border p-3 backdrop-blur-md sm:p-4 ${
+                                        highlight && value > 0
+                                            ? "border-coral/40 bg-coral/15"
+                                            : "border-white/10 bg-white/[0.07]"
+                                    }`}
+                                >
+                                    <Icon
+                                        className={`h-4 w-4 ${
+                                            highlight ? "text-coral" : "text-white/60"
+                                        }`}
+                                    />
+                                    <p className="mt-2 font-display text-2xl font-semibold tabular-nums sm:text-3xl">
+                                        {isLoading ? "–" : value}
+                                    </p>
+                                    <p className="mt-0.5 text-[10px] leading-tight text-white/60 sm:text-xs">
+                                        {label}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                {/* Attention banner */}
+                {!isLoading && firstQuoted && (
+                    <div
+                        className={`flex flex-col gap-3 rounded-2xl border border-coral/25 bg-gradient-to-r from-coral/[0.09] to-transparent p-4 sm:flex-row sm:items-center ${ENTER}`}
+                    >
+                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-coral/10 text-coral">
+                                <Sparkles className="h-4 w-4" />
+                            </span>
+
+                            <div className="min-w-0">
+                                <p className="text-sm font-semibold text-foreground">
+                                    You have a quote waiting for you
+                                </p>
+                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                    Review the details and decide whether to
+                                    proceed.
+                                </p>
+                            </div>
+                        </div>
+
+                        <Button
+                            type="button"
+                            variant="accent"
+                            onClick={() => openDetail(firstQuoted.id)}
+                            className="h-10 w-full rounded-xl sm:w-auto"
+                        >
+                            Review quote
+                            <ArrowRight className="h-4 w-4" />
+                        </Button>
+                    </div>
+                )}
+
+                {/* List + filters */}
+                <section className="space-y-4">
+                    <div className="space-y-4">
+                        <div>
+                            <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+                                Your safari requests
+                            </h2>
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
+                                Select an enquiry to see its progress and quotation details.
+                            </p>
+                        </div>
+
+                        <StatusFilter
+                            options={FILTER_OPTIONS}
+                            value={statusFilter}
+                            onChange={setStatusFilter}
+                        />
+                    </div>
+
+                    {isLoading ? (
+                        <div className="space-y-3">
+                            {Array.from({ length: 4 }).map((_, i) => (
+                                <Skeleton
+                                    key={i}
+                                    className="h-28 w-full rounded-2xl"
+                                />
+                            ))}
+                        </div>
+                    ) : loadError ? (
+                        <Card className="rounded-3xl border-destructive/20 bg-destructive/[0.02]">
+                            <CardContent className="flex flex-col items-center px-5 py-12 text-center">
+                                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+                                    <AlertTriangle className="h-6 w-6" />
+                                </div>
+
+                                <h3 className="mt-4 font-semibold">
+                                    We couldn't load your enquiries
+                                </h3>
+
+                                <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
+                                    {loadError}
+                                </p>
+
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="mt-5 h-10 rounded-xl"
+                                    onClick={() => load(page)}
+                                >
+                                    <RefreshCw className="h-4 w-4" />
+                                    Try again
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    ) : enquiries.length === 0 ? (
+                        <Card className="rounded-3xl border-dashed border-border/80 bg-muted/10 shadow-none">
+                            <CardContent className="px-4 py-10 sm:px-6 sm:py-14">
+                                <EmptyState
+                                    icon={Inbox}
+                                    title={
+                                        statusFilter === "ALL"
+                                            ? "Your safari journey starts here"
+                                            : "No matching enquiries"
+                                    }
+                                    description={
+                                        statusFilter === "ALL"
+                                            ? "You haven't sent an enquiry yet. Explore our safari experiences and let our team help plan your next adventure."
+                                            : "There are no enquiries with this status. Try selecting another filter."
+                                    }
+                                />
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <div className="space-y-3">
+                            {enquiries.map((enquiry, index) => (
+                                <EnquiryCard
+                                    key={enquiry.id}
+                                    enquiry={enquiry}
+                                    index={index}
+                                    onOpen={openDetail}
+                                />
                             ))}
                         </div>
                     )}
                 </section>
-            )}
-        </div>
+
+                {/* Pagination */}
+                {!isLoading && !loadError && totalPages > 1 && (
+                    <nav
+                        aria-label="Pagination"
+                        className="flex flex-col gap-3 border-t border-border/60 pt-5 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                        <p className="text-center text-xs text-muted-foreground sm:text-left">
+                            Page{" "}
+                            <span className="font-semibold text-foreground">
+                                {page + 1}
+                            </span>{" "}
+                            of{" "}
+                            <span className="font-semibold text-foreground">
+                                {totalPages}
+                            </span>
+                        </p>
+
+                        <div className="grid grid-cols-2 gap-2 sm:flex">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="h-10 rounded-xl"
+                                onClick={() => load(page - 1)}
+                                disabled={page === 0 || isLoading}
+                            >
+                                <ArrowLeft className="h-3.5 w-3.5" />
+                                Previous
+                            </Button>
+
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="h-10 rounded-xl"
+                                onClick={() => load(page + 1)}
+                                disabled={page + 1 >= totalPages || isLoading}
+                            >
+                                Next
+                                <ArrowRight className="h-3.5 w-3.5" />
+                            </Button>
+                        </div>
+                    </nav>
+                )}
+
+                <SupportCard
+                    title="Need help planning your trip?"
+                    text="Talk to our team for assistance with your safari."
+                />
+            </div>
+        </PageShell>
     );
 }
