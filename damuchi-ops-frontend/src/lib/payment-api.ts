@@ -34,12 +34,22 @@ export interface MpesaPromptStatus {
     mpesaReceiptNumber?: string | null;
 }
 
+/** What the customer submits for a bank / paybill payment. */
+export interface PaymentClaimPayload {
+    channel: PaymentChannel;
+    referenceCode: string;
+    amountPaid: number;
+    /** ISO-8601 instant. Was missing from this type although PayPanel sends it. */
+    paymentDateTime: string;
+    payerName?: string;
+}
+
 export const paymentApi = {
-    // ── Customer: manual payment claims ──
+    // ── Customer: manual payment claims (bank transfer / paybill) ──
     async submitPayment(
         enquiryId: string,
         quoteId: string,
-        payload: { channel: PaymentChannel; referenceCode: string; amountPaid: number; payerName?: string },
+        payload: PaymentClaimPayload,
     ): Promise<PaymentSubmissionResponse> {
         const response = await apiClient.post<PaymentSubmissionResponse>(
             `/me/enquiries/${enquiryId}/quotes/${quoteId}/payment-submissions`, payload,
@@ -58,18 +68,26 @@ export const paymentApi = {
 
     /**
      * Sends an M-Pesa prompt to the customer's phone for one of their bookings.
-     * The server re-checks the amount against the booking balance (whole KES only,
-     * KES bookings only) and returns 409 if a prompt is already waiting.
+     *
+     * Server rules this relies on: the amount is re-checked against the booking
+     * balance (whole KES, KES bookings only), a deposit-sized minimum applies while
+     * the booking is PENDING_PAYMENT, 409 means a prompt is already waiting, and the
+     * Idempotency-Key header makes a repeated request return the first result instead
+     * of sending a second prompt.
      */
-    async startMpesaPrompt(payload: {
-        bookingId: string;
-        amount: number;
-        phoneNumber: string; // 2547XXXXXXXX or 2541XXXXXXXX
-    }): Promise<MpesaPromptStart> {
-        const response = await apiClient.post<MpesaPromptStart>("/payments/mpesa/stk-push", {
-            ...payload,
-            description: "Safari",
-        });
+    async startMpesaPrompt(
+        payload: {
+            bookingId: string;
+            amount: number;
+            phoneNumber: string; // 2547XXXXXXXX or 2541XXXXXXXX
+        },
+        idempotencyKey: string = crypto.randomUUID(),
+    ): Promise<MpesaPromptStart> {
+        const response = await apiClient.post<MpesaPromptStart>(
+            "/payments/mpesa/stk-push",
+            { ...payload, description: "Safari" },
+            { headers: { "Idempotency-Key": idempotencyKey } },
+        );
         return response.data;
     },
 
@@ -108,6 +126,11 @@ export const paymentApi = {
         return response.data;
     },
 
+    /**
+     * Legacy: bookings used to be created here, after verification. Under the new flow
+     * the booking exists from quote acceptance, so verifying a claim credits it directly.
+     * Keep this only until the backend drops the endpoint.
+     */
     async adminCreateBooking(submissionId: string, payload: CreateBookingPayload): Promise<BookingCreatedResponse> {
         const response = await apiClient.post<BookingCreatedResponse>(
             `/admin/payment-submissions/${submissionId}/create-booking`, payload,

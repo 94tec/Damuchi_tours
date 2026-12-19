@@ -26,6 +26,7 @@ import {
     X
 } from "lucide-react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -58,6 +59,7 @@ import type { ApiError } from "@/types/index-types";
 /* ============================================================
    CONFIGURATION
 ============================================================ */
+const router = useRouter();
 
 const PAGE_SIZE = 12;
 
@@ -455,7 +457,7 @@ function AcceptQuoteDialog({
     open: boolean;
     quote: QuoteResponse | null;
     onClose: () => void;
-    onAccepted: () => void;
+    onAccepted: (bookingId: string) => void;
 }) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [agreed, setAgreed] = useState(false);
@@ -475,15 +477,9 @@ function AcceptQuoteDialog({
         setIsSubmitting(true);
 
         try {
-            await enquiryApi.acceptQuote(quote.enquiryId, quote.id, {
-                termsAccepted: true,
-            });
-
-            toast.success(
-                "Quote accepted. Follow the payment instructions provided by our team.",
-            );
-
-            onAccepted();
+            const res = await enquiryApi.acceptQuote(quote.enquiryId, quote.id, { termsAccepted: true });
+            toast.success("Quote accepted. Your dates are held. Pay your deposit to confirm.");
+            onAccepted(res.bookingId);
         } catch (err) {
             toast.error(
                 getApiErrorMessage(
@@ -1026,13 +1022,18 @@ function EnquiryDetailPanel({
                 text="Our safari team is happy to help with your enquiry."
             />
 
+            // ACCEPTED banner
+            <Link href={detail.bookingId ? `/me/booking/${detail.bookingId}#payment` : "/me/booking"}>
+                Pay deposit <ArrowRight className="h-4 w-4" />
+            </Link>
+
             <AcceptQuoteDialog
                 open={!!acceptingQuote}
                 quote={acceptingQuote}
                 onClose={() => setAcceptingQuote(null)}
                 onAccepted={() => {
                     setAcceptingQuote(null);
-                    onRefresh();
+                    router.push(`/me/booking/${detail.bookingId}#payment`)
                 }}
             />
         </div>

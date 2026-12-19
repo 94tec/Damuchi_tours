@@ -81,6 +81,7 @@ export type TripBooking = Omit<Booking, "travelers" | "pickup" | "enquiryId"> & 
     travelers?: TripTraveler[];
     enquiryId?: string | null;
     pickup?: PickupInfo | null;
+    holdExpiresAt?: string | null;
 };
 
 /** The few enquiry fields the trip pages read, so they don't depend on the full enquiry type. */

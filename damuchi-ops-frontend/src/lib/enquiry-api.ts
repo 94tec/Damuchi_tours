@@ -13,6 +13,7 @@ import type {
     QuoteResponse,
     TourEnquiryStatus,
     PagedResponse, AcceptQuoteRequest,
+    AcceptQuoteResponse
 } from "@/types/enquiry-types";
 
 /**
@@ -165,6 +166,12 @@ export const enquiryApi = {
         const response = await apiClient.post<QuoteResponse>(
             `/me/enquiries/${enquiryId}/quotes/${quoteId}/accept`,
             payload,
+        );
+        return response.data;
+    },
+    async customerAcceptQuote(enquiryId: string, quoteId: string, payload: AcceptQuoteRequest): Promise<AcceptQuoteResponse> {
+        const response = await apiClient.post<AcceptQuoteResponse>(
+            `/me/enquiries/${enquiryId}/quotes/${quoteId}/accept`, payload,
         );
         return response.data;
     },

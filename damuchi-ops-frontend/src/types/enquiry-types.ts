@@ -160,6 +160,7 @@ export interface EnquirySummaryResponse {
 export interface QuoteResponse {
     id: string;
     enquiryId: string;
+    bookingId: string;
     adultCount: number;
     childCount: number;
     pricePerAdult: number;
@@ -172,6 +173,11 @@ export interface QuoteResponse {
     sentAt?: string;
     respondedAt?: string;
 }
+
+export type AcceptQuoteResponse = QuoteResponse & {
+    bookingId: string;
+    holdExpiresAt?: string | null;
+};
 
 /** Matches ActivityLogResponse (backed by the enquiry_events table). */
 export interface ActivityLogResponse {
@@ -192,6 +198,7 @@ export interface ActivityLogResponse {
 export interface EnquiryDetailResponse {
     id: string;
     tourId: string;
+    bookingId: string;
     tourName: string;
     fullName: string;
     email: string;

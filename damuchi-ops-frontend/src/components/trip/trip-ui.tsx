@@ -7,6 +7,7 @@ import {
     Clock3,
     Flag,
     Hourglass,
+    TimerOff,
     UserX,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -72,6 +73,26 @@ export function daysUntil(dateStr?: string | null): number | null {
     return Math.ceil((target - Date.now()) / 86_400_000);
 }
 
+/** Milliseconds left on a payment hold; 0 once it has passed or the date is invalid. */
+export function holdRemainingMs(iso?: string | null): number {
+    if (!iso) return 0;
+    const end = new Date(iso).getTime();
+    if (Number.isNaN(end)) return 0;
+    return Math.max(0, end - Date.now());
+}
+
+/** 3d 4h / 5h 12m / 12m. Never shows less than 1m while time remains. */
+export function formatHoldLeft(ms: number) {
+    const mins = Math.floor(ms / 60_000);
+    const d = Math.floor(mins / 1440);
+    const h = Math.floor((mins % 1440) / 60);
+    const m = mins % 60;
+
+    if (d > 0) return `${d}d ${h}h`;
+    if (h > 0) return `${h}h ${m}m`;
+    return `${Math.max(m, 1)}m`;
+}
+
 export async function copyText(value: string, message: string) {
     try {
         await navigator.clipboard.writeText(value);
@@ -101,8 +122,8 @@ const FALLBACK: StatusMeta = {
 
 const STATUS_META: Record<string, StatusMeta> = {
     PENDING_PAYMENT: {
-        label: "Awaiting payment",
-        description: "Complete your payment so we can confirm your trip.",
+        label: "Awaiting deposit",
+        description: "Your dates are held. Pay your deposit to confirm your trip.",
         className:
             "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-400",
         icon: Hourglass,
@@ -128,6 +149,13 @@ const STATUS_META: Record<string, StatusMeta> = {
             "border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-400",
         icon: Ban,
     },
+    EXPIRED: {
+        label: "Hold expired",
+        description:
+            "The payment window passed and your dates were released. Contact us if you'd still like to travel.",
+        className: "border-border bg-muted text-muted-foreground",
+        icon: TimerOff,
+    },
     NO_SHOW: {
         label: "No show",
         description: "This booking was marked as a no-show.",
@@ -150,14 +178,20 @@ export function statusMeta(status: unknown): StatusMeta {
     };
 }
 
+/** No further payment or action is possible on these bookings. */
 export function isInactive(status: unknown) {
     const s = String(status ?? "").toUpperCase();
-    return s === "CANCELLED" || s === "COMPLETED" || s === "NO_SHOW";
+    return s === "CANCELLED" || s === "COMPLETED" || s === "NO_SHOW" || s === "EXPIRED";
 }
 
 export function isCancelled(status: unknown) {
     const s = String(status ?? "").toUpperCase();
     return s === "CANCELLED" || s === "NO_SHOW";
+}
+
+/** The deposit window passed with nothing paid; the dates were released. */
+export function isExpired(status: unknown) {
+    return String(status ?? "").toUpperCase() === "EXPIRED";
 }
 
 /** Money position of a booking, with safe fallbacks for missing fields. */
@@ -177,9 +211,26 @@ export function paymentPosition(booking: TripBooking) {
     return { total, paid, balance, deposit, percent };
 }
 
+/** Deposit still to pay, and the sensible default amount for the next payment. */
+export function paymentTargets(booking: TripBooking) {
+    const { total, paid, balance, deposit } = paymentPosition(booking);
+    // Same rule as Booking.requiredToConfirm(): no deposit means the full price is due upfront.
+    const required = deposit > 0 ? deposit : total;
+    const depositDue = Math.max(0, required - paid);
+    const payNow = depositDue > 0 ? Math.min(depositDue, balance) : balance;
+    const holding = String(booking.status ?? "").toUpperCase() === "PENDING_PAYMENT";
+
+    return {
+        depositDue,
+        payNow,
+        /** The least a customer may pay now. Only enforced while the booking is held. */
+        minNow: holding ? Math.min(depositDue, balance) : 0,
+    };
+}
+
 /** Five-step journey derived from real data, never from guesses. */
 export const TRIP_STEPS = [
-    "Booked",
+    "Dates held",
     "Deposit paid",
     "Fully paid",
     "On safari",

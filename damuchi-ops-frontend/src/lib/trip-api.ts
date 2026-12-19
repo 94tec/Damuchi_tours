@@ -6,7 +6,7 @@
  *
  *   GET  /bookings/me                      existing, via bookingApi.myBookings()
  *   GET  /bookings/me/{id}                 customer's own booking
- *   paymentApi.listMine / submitPayment    existing payment client (claims per enquiry / quote)
+ *   paymentApi.listMine / submitPayment    payment claims per enquiry / quote
  *   GET  /me/payment-details               bank / paybill details from server config
  *
  * myEnquiries, myEnquiryDetail and downloadQuotePdf already exist in enquiry-api.ts.
@@ -15,7 +15,6 @@ import { apiClient } from "@/lib/api-client";
 import { bookingApi } from "@/lib/booking-api";
 import { enquiryApi } from "@/lib/enquiry-api";
 import { paymentApi } from "@/lib/payment-api";
-import { PAYMENT_DETAILS } from "@/lib/payment-details";
 
 import type {
     PaymentDetails,
@@ -25,7 +24,11 @@ import type {
     TripEnquiryLink,
 } from "@/types/trip-types";
 
-const CLOSED_ENQUIRY_STATUSES = new Set(["CONVERTED", "COMPLETED"]);
+/**
+ * A booking now exists from the moment a quote is accepted, so its enquiry is
+ * ACCEPTED while the deposit is unpaid. ACCEPTED must be searchable here.
+ */
+const LINKED_ENQUIRY_STATUSES = new Set(["ACCEPTED", "CONVERTED", "COMPLETED"]);
 
 export const tripApi = {
     async myBookings(): Promise<TripBooking[]> {
@@ -41,9 +44,9 @@ export const tripApi = {
      * Finds the enquiry a booking came from; payments and the accepted quote
      * hang off the enquiry.
      *
-     * Fast path: the booking carries enquiryId (add it to BookingDTO when you can).
-     * Fallback: match bookingReference against the customer's own enquiries,
-     * which the backend already scopes to the signed-in user.
+     * Fast path: the booking carries enquiryId. Make BookingDTO always return it,
+     * then delete the fallback below (it costs up to 21 requests).
+     * Fallback: match bookingReference against the customer's own enquiries.
      */
     async enquiryForBooking(booking: TripBooking): Promise<TripEnquiryLink | null> {
         if (booking.enquiryId) {
@@ -58,7 +61,7 @@ export const tripApi = {
         };
 
         const candidates = (page.content ?? [])
-            .filter((e) => CLOSED_ENQUIRY_STATUSES.has(e.status))
+            .filter((e) => LINKED_ENQUIRY_STATUSES.has(e.status))
             .slice(0, 20);
 
         const details = await Promise.all(
@@ -76,7 +79,6 @@ export const tripApi = {
     },
 
     async payments(enquiryId: string): Promise<PaymentSubmissionView[]> {
-        // Existing client: GET the customer's own payment claims for this enquiry.
         return (await paymentApi.listMine(enquiryId)) as unknown as PaymentSubmissionView[];
     },
 
@@ -85,34 +87,20 @@ export const tripApi = {
         quoteId: string,
         payload: SubmitPaymentPayload,
     ): Promise<void> {
-        // Existing client: claims are filed against the accepted quote.
-        await paymentApi.submitPayment(
-            enquiryId,
-            quoteId,
-            payload as unknown as Parameters<typeof paymentApi.submitPayment>[2],
-        );
+        // Claims are filed against the accepted quote. If tsc objects here, the
+        // PaymentChannel in types/payment-types differs from the one in trip-types.
+        await paymentApi.submitPayment(enquiryId, quoteId, payload);
     },
 
     /**
-     * Bank / paybill details. The server is the source of truth
-     * (GET /me/payment-details). If that endpoint isn't deployed yet, fall back to
-     * the constants already in lib/payment-details so the page keeps working.
+     * Bank / paybill details. The server is the only source of truth for where
+     * money is sent, so there is no client-side fallback: a stale copy could send a
+     * customer's money to an old account. The pay screen already shows
+     * "contact us before paying" when this call fails.
      */
     async paymentDetails(): Promise<PaymentDetails> {
-        try {
-            const response = await apiClient.get<PaymentDetails>("/me/payment-details");
-            return response.data;
-        } catch {
-            return {
-                mpesaPaybill: PAYMENT_DETAILS.mpesa.paybill,
-                mpesaAccount: PAYMENT_DETAILS.mpesa.account,
-                bankName: PAYMENT_DETAILS.bank.name,
-                bankAccountName: PAYMENT_DETAILS.bank.accountName,
-                bankAccountNumber: PAYMENT_DETAILS.bank.accountNumber,
-                bankBranch: PAYMENT_DETAILS.bank.branch,
-                bankSwift: PAYMENT_DETAILS.bank.swift,
-            };
-        }
+        const response = await apiClient.get<PaymentDetails>("/me/payment-details");
+        return response.data;
     },
 
     downloadQuotePdf(enquiryId: string, quoteId: string): Promise<Blob> {
