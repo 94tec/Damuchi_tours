@@ -476,7 +476,12 @@ function AcceptQuoteDialog({
 
         try {
             const res = await enquiryApi.acceptQuote(quote.enquiryId, quote.id, { termsAccepted: true });
-            toast.success("Quote accepted. Your dates are held. Pay your deposit to confirm.");
+            toast.success(
+                res.bookingId
+                    ? "Quote accepted. Your dates are held. Pay your deposit to confirm."
+                    : "Quote accepted. Next, pay your deposit to confirm your trip.",
+            );
+            onAccepted(res.bookingId);
             onAccepted(res.bookingId);
         } catch (err) {
             toast.error(
@@ -1022,7 +1027,7 @@ function EnquiryDetailPanel({
             />
 
             // ACCEPTED banner
-            <Link href={detail.bookingId ? `/me/booking/${detail.bookingId}#payment` : "/me/booking"}>
+            <Link href={detail.bookingId ? `/me/bookings/${detail.bookingId}#payment` : `/me/enquiries/${detail.id}`}>
                 Pay deposit <ArrowRight className="h-4 w-4" />
             </Link>
 
@@ -1030,9 +1035,11 @@ function EnquiryDetailPanel({
                 open={!!acceptingQuote}
                 quote={acceptingQuote}
                 onClose={() => setAcceptingQuote(null)}
-                onAccepted={() => {
+                onAccepted={(bookingId) => {
                     setAcceptingQuote(null);
-                    router.push(`/me/booking/${detail.bookingId}#payment`)
+                    router.push(
+                        bookingId ? `/me/bookings/${bookingId}#payment` : `/me/enquiries/${detail.id}`,
+                    );
                 }}
             />
         </div>

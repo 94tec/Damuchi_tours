@@ -476,7 +476,12 @@ function AcceptQuoteDialog({
 
         try {
             const res = await enquiryApi.acceptQuote(quote.enquiryId, quote.id, { termsAccepted: true });
-            toast.success("Quote accepted. Your dates are held. Pay your deposit to confirm.");
+            toast.success(
+                res.bookingId
+                    ? "Quote accepted. Your dates are held. Pay your deposit to confirm."
+                    : "Quote accepted. Next, pay your deposit to confirm your trip.",
+            );
+            onAccepted(res.bookingId);
             onAccepted(res.bookingId);
         } catch (err) {
             toast.error(
