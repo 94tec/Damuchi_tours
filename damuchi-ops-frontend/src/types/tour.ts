@@ -131,7 +131,7 @@ export interface TourSummary {
   categoryDisplayName: string;
   difficulty: TourDifficulty;
   destination: string;
-  coverImageUrl: string | null;
+  coverImage: string | null;
   featured: boolean;
   averageRating: number | null;
   totalReviews: number;

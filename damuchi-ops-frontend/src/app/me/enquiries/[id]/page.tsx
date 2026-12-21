@@ -59,8 +59,6 @@ import type { ApiError } from "@/types/index-types";
 /* ============================================================
    CONFIGURATION
 ============================================================ */
-const router = useRouter();
-
 const PAGE_SIZE = 12;
 
 const FILTERABLE_STATUSES: TourEnquiryStatus[] = [
@@ -685,6 +683,7 @@ function EnquiryDetailPanel({
     onBack: () => void;
     onRefresh: () => void;
 }) {
+    const router = useRouter();
     const [acceptingQuote, setAcceptingQuote] =
         useState<QuoteResponse | null>(null);
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Clock3, MapPin, Star } from "lucide-react";
 
+import { getImageUrl } from "@/lib/utils/image-url";
 import { Badge } from "@/components/ui/badge";
 import {
     CATEGORY_LABELS,
@@ -37,6 +38,7 @@ export function TourCard({ tour }: TourCardProps) {
 
     const formattedPrice = (tour.price ?? 0).toLocaleString("en-KE");
 
+    const coverImage = getImageUrl(tour.coverImage);
 
     return (
         <motion.article
@@ -69,18 +71,13 @@ export function TourCard({ tour }: TourCardProps) {
                     IMAGE
                 ======================================== */}
                 <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-muted sm:aspect-[16/9]">
-                    {tour.coverImageUrl ? (
+                    {coverImage ? (
                         <>
                             <img
-                                src={tour.coverImageUrl}
+                                src={coverImage}
                                 alt={tour.name}
                                 loading="lazy"
-                                className="
-                                    absolute inset-0 h-full w-full object-cover
-                                    transition-transform duration-700
-                                    ease-[cubic-bezier(0.22,1,0.36,1)]
-                                    group-hover:scale-[1.045]
-                                "
+                                className="absolute inset-0 h-full w-full object-cover"
                             />
 
                             <div
