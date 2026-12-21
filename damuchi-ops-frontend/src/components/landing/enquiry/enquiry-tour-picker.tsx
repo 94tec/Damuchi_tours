@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Clock3, MapPin } from "lucide-react";
 
 import { CATEGORY_EMOJI, type TourSummary } from "@/types/tour";
+import { getImageUrl } from "@/lib/utils/image-url";
 
 interface EnquiryTourPickerProps {
     tours: TourSummary[];
@@ -47,6 +48,7 @@ function TourOption({
     tour: TourSummary;
     onSelect: (tour: TourSummary) => void;
 }) {
+    const coverImage = getImageUrl(tour.coverImage);
     const emoji = CATEGORY_EMOJI[tour.category];
     const hasPrice = typeof tour.price === "number" && tour.price > 0;
 
@@ -67,9 +69,9 @@ function TourOption({
         >
             {/* Thumbnail */}
             <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-[#123D32] via-[#0F3329] to-[#0B2A22] sm:h-[4.5rem] sm:w-[4.5rem]">
-                {tour.coverImageUrl ? (
+                {coverImage ? (
                     <img
-                        src={tour.coverImageUrl}
+                        src={coverImage}
                         alt=""
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
