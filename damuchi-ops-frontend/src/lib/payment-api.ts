@@ -76,10 +76,9 @@ export const paymentApi = {
      * of sending a second prompt.
      */
     async startMpesaPrompt(
-        payload: {
-            bookingId: string;
+        payload: ({ bookingId: string } | { quoteId: string }) & {
             amount: number;
-            phoneNumber: string; // 2547XXXXXXXX or 2541XXXXXXXX
+            phoneNumber: string;
         },
         idempotencyKey: string = crypto.randomUUID(),
     ): Promise<MpesaPromptStart> {

@@ -17,6 +17,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { PayPanel, PaymentHistory } from "@/components/trip/pay-panel";
+import { MpesaQuotePay } from "@/components/trip/mpesa-quote-pay";
 import {
     ENTER,
     HERO_BG,
@@ -100,6 +101,7 @@ function Notice({
 export default function EnquiryPaymentPage() {
     const { id } = useParams<{ id: string }>();
     const router = useRouter();
+    const STK_ENABLED = process.env.NEXT_PUBLIC_MPESA_STK_ENABLED === "true";
 
     const [detail, setDetail] = useState<EnquiryDetailResponse | null>(null);
     const [payments, setPayments] = useState<PaymentSubmissionView[]>([]);
@@ -295,6 +297,13 @@ export default function EnquiryPaymentPage() {
                         statement. Your booking is created as soon as it&apos;s confirmed.
                     </p>
                 </div>
+            )}
+            {payable && view && view.currency === "KES" && !hasPending && (
+                <MpesaQuotePay
+                    quoteId={view.quote.id}
+                    suggestions={view.suggestions}
+                    onPaid={() => void load(true)}
+                />
             )}
 
             {/* Pay, or explain why there is nothing to pay */}
