@@ -313,7 +313,7 @@ export default function MeOverviewPage() {
                     label="Outstanding balance"
                     value={balanceValue}
                     tone="amber"
-                    href="/me/booking"
+                    href="/me/bookings"
                 />
             </motion.section>
 
