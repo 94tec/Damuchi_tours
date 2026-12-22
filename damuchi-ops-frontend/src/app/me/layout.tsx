@@ -17,7 +17,6 @@ import {
 import { cn } from "@/lib/utils";
 
 import { Navbar } from "@/components/layout/navbar";
-import { Footer } from "@/components/layout/footer";
 
 const NAV = [
     {
@@ -33,7 +32,7 @@ const NAV = [
         icon: Inbox,
     },
     {
-        href: "/me/booking",
+        href: "/me/bookings",
         label: "Bookings",
         description: "Manage your adventures",
         icon: CalendarDays,
@@ -177,9 +176,6 @@ export default function MeLayout({ children }: { children: ReactNode }) {
                     </motion.div>
                 </div>
             </div>
-
-            {/* Shared public website footer */}
-            <Footer />
         </div>
     );
 }
