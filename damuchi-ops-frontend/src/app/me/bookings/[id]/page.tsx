@@ -12,9 +12,7 @@ import {
     Clock3,
     Copy,
     FileText,
-    Mail,
     MapPin,
-    MessageCircle,
     Plane,
     RefreshCw,
     Sparkles,
@@ -30,8 +28,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 
-import { PayPanel, PaymentHistory } from "@/components/trip/pay-panel";
-import { MpesaPromptCard } from "@/components/trip/mpesa-prompt-card";
+import { PaymentSection } from "@/components/payment/payment-section";
+import { paymentOptions } from "@/components/payment/payment-options";
+import { PaymentHistory } from "@/components/trip/pay-panel";
+import { SupportCard } from "@/components/trip/support-card";
 import {
     BookingStatusBadge,
     CountdownChip,
@@ -44,9 +44,11 @@ import {
     copyText,
     formatDate,
     isCancelled,
+    isExpired,
     isInactive,
     money,
     paymentPosition,
+    paymentTargets,
     statusMeta,
     tripStepIndex,
 } from "@/components/trip/trip-ui";
@@ -89,7 +91,7 @@ function Fact({
 }
 
 function TripTracker({ booking }: { booking: TripBooking }) {
-    if (isCancelled(booking.status)) {
+    if (isCancelled(booking.status) || isExpired(booking.status)) {
         return (
             <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/[0.08] px-4 py-3 text-xs text-white/75">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-white/60" />
@@ -156,33 +158,6 @@ function TripTracker({ booking }: { booking: TripBooking }) {
                 );
             })}
         </ol>
-    );
-}
-
-function SupportCard() {
-    return (
-        <section className="rounded-2xl border border-border/70 bg-gradient-to-br from-muted/40 to-background p-5 sm:p-6">
-            <p className="font-semibold text-foreground">Questions about your trip?</p>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Our team can help with payments, dates and travel details.
-            </p>
-
-            <div className="mt-4 grid grid-cols-2 gap-2">
-                <Button variant="outline" size="sm" className="h-10 rounded-xl bg-background" asChild>
-                    <a href="mailto:support@kivanasafaris.com">
-                        <Mail className="h-3.5 w-3.5" />
-                        Email us
-                    </a>
-                </Button>
-
-                <Button variant="outline" size="sm" className="h-10 rounded-xl bg-background" asChild>
-                    <a href="https://wa.me/254185528874" target="_blank" rel="noreferrer">
-                        <MessageCircle className="h-3.5 w-3.5" />
-                        WhatsApp
-                    </a>
-                </Button>
-            </div>
-        </section>
     );
 }
 
@@ -323,34 +298,22 @@ export default function BookingDetailPage() {
         () => (booking ? paymentPosition(booking) : null),
         [booking],
     );
+    const options = useMemo(
+        () => (booking ? paymentOptions(booking, enquiry) : null),
+        [booking, enquiry],
+    );
 
-    const inactive = booking ? isInactive(booking.status) : true;
-    const payable =
-        !!booking &&
-        !!position &&
-        !inactive &&
-        position.balance > 0 &&
-        !!enquiry?.quotes?.some((q) => q.status === "ACCEPTED");
     const hasPending = payments.some((p) => p.status === "PENDING_VERIFICATION");
 
-    // The M-Pesa prompt is switched on per environment, only for KES bookings with a balance.
-    const mpesaPromptAvailable =
-        process.env.NEXT_PUBLIC_MPESA_STK_ENABLED === "true" &&
-        !!booking &&
-        !!position &&
-        !inactive &&
-        position.balance > 0 &&
-        String(booking.currency).toUpperCase() === "KES";
-    const canPay = payable || mpesaPromptAvailable;
-
-    // Fetch bank / paybill details only when the customer can actually pay.
+    // Bank / paybill details are only needed for the manual option.
+    const manual = options?.manual ?? false;
     useEffect(() => {
-        if (!payable || details || detailsFailed) return;
+        if (!manual || details || detailsFailed) return;
         tripApi
             .paymentDetails()
             .then(setDetails)
             .catch(() => setDetailsFailed(true));
-    }, [payable, details, detailsFailed]);
+    }, [manual, details, detailsFailed]);
 
     async function downloadAcceptedQuote() {
         const quote = enquiry?.quotes?.find((q) => q.status === "ACCEPTED");
@@ -375,7 +338,7 @@ export default function BookingDetailPage() {
 
     if (loading) return <DetailSkeleton />;
 
-    if (error || !booking || !position) {
+    if (error || !booking || !position || !options) {
         return (
             <div className="mx-auto w-full max-w-2xl">
                 <Card className="rounded-3xl border-destructive/20 bg-destructive/[0.02]">
@@ -403,10 +366,16 @@ export default function BookingDetailPage() {
     }
 
     const meta = statusMeta(booking.status);
+    const inactive = isInactive(booking.status);
     const cancelled = isCancelled(booking.status);
+    const expired = isExpired(booking.status);
     const acceptedQuote = enquiry?.quotes?.find((q) => q.status === "ACCEPTED");
     const reference = booking.bookingReference ?? null;
     const travelers = booking.travelers ?? [];
+
+    const targets = paymentTargets(booking);
+    const awaitingDeposit =
+        String(booking.status).toUpperCase() === "PENDING_PAYMENT" && targets.depositDue > 0;
 
     return (
         <div className={`mx-auto w-full max-w-6xl space-y-5 pb-8 sm:space-y-6 ${ENTER}`}>
@@ -500,6 +469,10 @@ export default function BookingDetailPage() {
                         ? ` Your refund was processed on ${formatDate(booking.refundedAt)}.`
                         : ""}
                 </div>
+            ) : expired ? (
+                <div role="status" className="rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
+                    {meta.description}
+                </div>
             ) : hasPending ? (
                 <div role="status" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
                     <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
@@ -508,7 +481,7 @@ export default function BookingDetailPage() {
                         against our statement. We&apos;ll email you as soon as it&apos;s done.
                     </p>
                 </div>
-            ) : canPay ? (
+            ) : options.canPay ? (
                 <div className="flex flex-col gap-3 rounded-2xl border border-coral/25 bg-gradient-to-r from-coral/[0.09] to-transparent p-4 sm:flex-row sm:items-center">
                     <div className="flex min-w-0 flex-1 items-start gap-3">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-coral/10 text-coral">
@@ -516,11 +489,18 @@ export default function BookingDetailPage() {
                         </span>
                         <div>
                             <p className="text-sm font-semibold">
-                                {money(position.balance, booking.currency)} left to pay
+                                {awaitingDeposit
+                                    ? `${money(targets.depositDue, booking.currency)} confirms your trip`
+                                    : `${money(position.balance, booking.currency)} left to pay`}
                             </p>
                             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                                {booking.status === "PENDING_PAYMENT"
-                                    ? "Pay to confirm your booking."
+                                {awaitingDeposit
+                                    ? position.balance > targets.depositDue
+                                        ? `The remaining ${money(
+                                            position.balance - targets.depositDue,
+                                            booking.currency,
+                                        )} is due before you travel.`
+                                        : "Pay to confirm your booking."
                                     : "Settle your balance before you travel."}
                             </p>
                         </div>
@@ -543,29 +523,17 @@ export default function BookingDetailPage() {
             <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-[1.5fr_1fr]">
                 {/* Main column */}
                 <div className="min-w-0 space-y-5 sm:space-y-6">
-                    {mpesaPromptAvailable && (
-                        <div id={payable ? undefined : "payment"} className="scroll-mt-24">
-                            <MpesaPromptCard
-                                bookingId={booking.id}
-                                amountDue={position.balance}
-                                onPaid={() => void load(true)}
-                            />
-                        </div>
-                    )}
-
-                    {payable && enquiry && acceptedQuote && (
-                        <PayPanel
-                            enquiryId={enquiry.id}
-                            quoteId={acceptedQuote.id}
-                            currency={booking.currency ?? "USD"}
-                            amountDue={position.balance}
-                            reference={reference}
-                            details={details}
-                            detailsFailed={detailsFailed}
-                            hasPending={hasPending}
-                            onSubmitted={() => void load(true)}
-                        />
-                    )}
+                    <PaymentSection
+                        booking={booking}
+                        options={options}
+                        enquiryId={enquiry?.id}
+                        quoteId={acceptedQuote?.id}
+                        reference={reference}
+                        details={details}
+                        detailsFailed={detailsFailed}
+                        hasPending={hasPending}
+                        onRefresh={() => void load(true)}
+                    />
 
                     <Card className="overflow-hidden rounded-3xl border-border/70 shadow-sm">
                         <CardContent className="p-5 sm:p-7">
@@ -634,7 +602,7 @@ export default function BookingDetailPage() {
                         </Card>
                     )}
 
-                    {!cancelled && <PickupCard booking={booking} />}
+                    {!cancelled && !expired && <PickupCard booking={booking} />}
 
                     <PaymentHistory
                         payments={payments}
@@ -718,7 +686,11 @@ export default function BookingDetailPage() {
                         </Card>
                     )}
 
-                    <SupportCard />
+                    <SupportCard
+                        layout="stacked"
+                        title="Questions about your trip?"
+                        text="Our team can help with payments, dates and travel details."
+                    />
                 </aside>
             </div>
         </div>
