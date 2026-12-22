@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { SupportCard } from "@/components/trip/support-card";
 import {
     AlertTriangle,
     ArrowDownToLine,
@@ -398,51 +400,6 @@ function PriceBreakdown({ quote }: { quote: QuoteResponse }) {
     );
 }
 
-function SupportCard({ title, text }: { title: string; text: string }) {
-    return (
-        <section className="rounded-2xl border border-border/70 bg-gradient-to-br from-muted/40 to-background p-5 sm:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <p className="font-semibold text-foreground">{title}</p>
-                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                        {text}
-                    </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 sm:flex">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-10 rounded-xl bg-background"
-                        asChild
-                    >
-                        <a href="mailto:support@kivanasafaris.com">
-                            <Mail className="h-3.5 w-3.5" />
-                            Email us
-                        </a>
-                    </Button>
-
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-10 rounded-xl bg-background"
-                        asChild
-                    >
-                        <a
-                            href="https://wa.me/+254185528874"
-                            target="_blank"
-                            rel="noreferrer"
-                        >
-                            <MessageCircle className="h-3.5 w-3.5" />
-                            WhatsApp
-                        </a>
-                    </Button>
-                </div>
-            </div>
-        </section>
-    );
-}
-
 /* ============================================================
    ACCEPT QUOTE DIALOG
 ============================================================ */
@@ -481,8 +438,8 @@ function AcceptQuoteDialog({
                     ? "Quote accepted. Your dates are held. Pay your deposit to confirm."
                     : "Quote accepted. Next, pay your deposit to confirm your trip.",
             );
-            onAccepted(res.bookingId);
-            onAccepted(res.bookingId);
+            onAccepted(res.bookingId ?? undefined);
+
         } catch (err) {
             toast.error(
                 getApiErrorMessage(
@@ -690,7 +647,7 @@ function EnquiryDetailPanel({
 }) {
     const [acceptingQuote, setAcceptingQuote] =
         useState<QuoteResponse | null>(null);
-
+    const router = useRouter();
     const statusInfo = STATUS_COPY[detail.status];
     const latestSentQuote = detail.quotes.find((q) => q.status === "SENT");
     const previousQuotes = detail.quotes.filter((q) => q.status !== "SENT");
@@ -778,7 +735,7 @@ function EnquiryDetailPanel({
                         </div>
                     </div>
                     <Button asChild variant="accent" className="h-10 w-full rounded-xl sm:w-auto">
-                        <Link href={`/me/enquiries/${detail.id}`}>
+                        <Link href={detail.bookingId ? `/me/bookings/${detail.bookingId}#payment` : `/me/enquiries/${detail.id}`}>
                             Pay now
                             <ArrowRight className="h-4 w-4" />
                         </Link>
@@ -1029,9 +986,11 @@ function EnquiryDetailPanel({
                 open={!!acceptingQuote}
                 quote={acceptingQuote}
                 onClose={() => setAcceptingQuote(null)}
-                onAccepted={() => {
+                onAccepted={(bookingId) => {
                     setAcceptingQuote(null);
-                    onRefresh();
+                    router.push(
+                        bookingId ? `/me/bookings/${bookingId}#payment` : `/me/enquiries/${detail.id}`,
+                    );
                 }}
             />
         </div>
@@ -1511,10 +1470,6 @@ export default function MyEnquiriesPage() {
                     </nav>
                 )}
 
-                <SupportCard
-                    title="Need help planning your trip?"
-                    text="Talk to our team for assistance with your safari."
-                />
             </div>
         </PageShell>
     );

@@ -198,7 +198,7 @@ export interface ActivityLogResponse {
 export interface EnquiryDetailResponse {
     id: string;
     tourId: string;
-    bookingId: string;
+    bookingId?: string | null;
     tourName: string;
     fullName: string;
     email: string;

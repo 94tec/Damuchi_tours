@@ -26,20 +26,36 @@ function normalisePhone(input: string) {
     return digits;
 }
 
-export function MpesaPromptCard({
-                                    bookingId,
-                                    amountDue,
-                                    onPaid,
-                                }: {
+export interface MpesaPromptCardProps {
     bookingId: string;
     /** Outstanding balance in KES. */
     amountDue: number;
+    /** Amount the form starts with (for example the deposit). Defaults to the balance. */
+    defaultAmount?: number;
+    /** Least that may be paid now (the deposit while the booking is held). The server enforces it too. */
+    minAmount?: number;
+    /** Quick-fill buttons under the amount field. */
+    suggestions?: Array<{ label: string; amount: number }>;
     onPaid: () => void;
-}) {
+}
+
+export function MpesaPromptCard({
+                                    bookingId,
+                                    amountDue,
+                                    defaultAmount,
+                                    minAmount,
+                                    suggestions,
+                                    onPaid,
+                                }: MpesaPromptCardProps) {
+    // STK collects whole shillings only.
     const maxAmount = Math.floor(amountDue);
+    const floorAmount = Math.min(Math.max(1, Math.ceil(minAmount ?? 1)), Math.max(maxAmount, 1));
+    const clamp = (n: number) => Math.min(Math.max(Math.ceil(n), floorAmount), maxAmount);
 
     const [phone, setPhone] = useState("");
-    const [amount, setAmount] = useState(String(maxAmount));
+    const [amount, setAmount] = useState(() =>
+        String(Math.min(Math.ceil(defaultAmount ?? maxAmount), maxAmount)),
+    );
     const [touched, setTouched] = useState(false);
     const [phase, setPhase] = useState<Phase>("idle");
     const [message, setMessage] = useState<string | null>(null);
@@ -77,7 +93,9 @@ export function MpesaPromptCard({
             ? "Enter a whole number of shillings."
             : amountNumber > maxAmount
                 ? `That is more than the KES ${maxAmount.toLocaleString()} still due.`
-                : null;
+                : amountNumber < floorAmount
+                    ? `The minimum to confirm your booking is KES ${floorAmount.toLocaleString()}.`
+                    : null;
 
     const busy = phase === "sending" || phase === "waiting";
 
@@ -178,7 +196,8 @@ export function MpesaPromptCard({
 
                 <p className="mt-3 text-xs leading-5 text-muted-foreground">
                     We send a prompt to your phone. Enter your M-Pesa PIN to pay. Your booking
-                    updates as soon as Safaricom confirms it.
+                    updates as soon as the payment is confirmed. There is nothing to send us
+                    afterwards.
                 </p>
 
                 {phase === "paid" ? (
@@ -236,11 +255,30 @@ export function MpesaPromptCard({
                                     </span>
                                 ) : (
                                     <span className="mt-1 block text-[11px] text-muted-foreground">
+                                        {floorAmount > 1
+                                            ? `Minimum ${money(floorAmount, "KES")} to confirm your booking. `
+                                            : ""}
                                         Up to {money(maxAmount, "KES")}, the balance due.
                                     </span>
                                 )}
                             </label>
                         </div>
+
+                        {suggestions && suggestions.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                                {suggestions.map((s) => (
+                                    <button
+                                        key={s.label}
+                                        type="button"
+                                        disabled={busy}
+                                        onClick={() => setAmount(String(clamp(s.amount)))}
+                                        className="rounded-full border border-border bg-background px-3 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-coral/40 hover:text-coral focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral disabled:opacity-50"
+                                    >
+                                        {s.label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
 
                         {phase === "waiting" && (
                             <div
@@ -282,7 +320,7 @@ export function MpesaPromptCard({
                             >
                                 <p>
                                     We haven&apos;t heard back yet. If you entered your PIN, the payment will
-                                    show here once Safaricom confirms it. Please don&apos;t pay again until
+                                    show here once it is confirmed. Please don&apos;t pay again until
                                     you&apos;ve checked.
                                 </p>
                                 <Button

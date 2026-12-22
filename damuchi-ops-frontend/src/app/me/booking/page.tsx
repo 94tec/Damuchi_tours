@@ -32,6 +32,8 @@ import {
     PaymentBar,
     formatDate,
     isCancelled,
+    formatDateTime,
+    isExpired,
     isInactive,
     money,
     paymentPosition,
@@ -58,7 +60,7 @@ function matches(booking: TripBooking, filter: Filter) {
         case "COMPLETED":
             return status === "COMPLETED";
         case "CANCELLED":
-            return isCancelled(status);
+            return isCancelled(status) || isExpired(status);
         default:
             return true;
     }

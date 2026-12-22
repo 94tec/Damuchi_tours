@@ -218,6 +218,10 @@ export interface PayPanelProps {
     detailsFailed?: boolean;
     /** A claim is already waiting for staff. */
     hasPending: boolean;
+    /** Amount the form starts with. Defaults to amountDue. */
+    defaultAmount?: number;
+    /** Least that may be submitted (the deposit while the booking is held). */
+    minAmount?: number;
     /** Optional quick-fill chips under the amount field, e.g. deposit and full amount. */
     suggestions?: Array<{ label: string; amount: number }>;
     onSubmitted: () => void;
@@ -227,6 +231,8 @@ export function PayPanel({
                              enquiryId,
                              quoteId,
                              currency,
+                             defaultAmount,
+                             minAmount,
                              amountDue,
                              reference,
                              details,
@@ -237,7 +243,7 @@ export function PayPanel({
                          }: PayPanelProps) {
     const [channel, setChannel] = useState<PaymentChannel>("MPESA");
     const [code, setCode] = useState("");
-    const [amount, setAmount] = useState(String(amountDue));
+    const [amount, setAmount] = useState(String(defaultAmount ?? amountDue));
     const [when, setWhen] = useState(nowLocalInput);
     const [payer, setPayer] = useState("");
     const [confirmed, setConfirmed] = useState(false);
@@ -262,6 +268,8 @@ export function PayPanel({
                 ? "Enter the amount you paid."
                 : !/^\d+(\.\d{1,2})?$/.test(amount.trim())
                     ? "Use at most two decimal places."
+                    : amountNumber < Math.min(minAmount ?? 0, amountDue) - 0.001
+                        ? `Pay at least ${money(Math.min(minAmount ?? 0, amountDue), currency)} to confirm your booking.`
                     : amountNumber > amountDue + 0.001
                         ? `This is more than the ${money(amountDue, currency)} still due.`
                         : null,
@@ -317,7 +325,6 @@ export function PayPanel({
 
     return (
         <Card
-            id="payment"
             className="scroll-mt-24 overflow-hidden rounded-3xl border-coral/25 shadow-lg shadow-coral/5"
         >
             <div className="border-b border-border/60 bg-gradient-to-br from-coral/[0.08] to-transparent px-5 py-5 sm:px-7">

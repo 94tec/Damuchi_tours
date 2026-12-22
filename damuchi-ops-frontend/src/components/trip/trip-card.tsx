@@ -31,8 +31,10 @@ import {
     HeroBackdrop,
     PaymentBar,
     formatDate,
+    formatDateTime,
     isCancelled,
     isInactive,
+    isExpired,
     money,
     paymentPosition,
 } from "@/components/trip/trip-ui";
@@ -133,7 +135,7 @@ function TripCard({ booking, index }: { booking: TripBooking; index: number }) {
                             </div>
                         </div>
 
-                        {!isCancelled(booking.status) && (
+                        {!isCancelled(booking.status) && !isExpired(booking.status) && (
                             <div className="mt-4">
                                 <div className="flex items-center justify-between gap-3 text-xs">
                                     <span className="text-muted-foreground">
@@ -152,6 +154,11 @@ function TripCard({ booking, index }: { booking: TripBooking; index: number }) {
                                     )}
                                 </div>
                                 <PaymentBar percent={percent} className="mt-2 h-1.5" />
+                                {String(booking.status).toUpperCase() === "PENDING_PAYMENT" && booking.holdExpiresAt && (
+                                    <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-400">
+                                        Dates held until {formatDateTime(booking.holdExpiresAt)}
+                                    </p>
+                                )}
                             </div>
                         )}
                     </div>
