@@ -16,8 +16,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { OtherWaysToPay } from "@/components/payment/payment-section";
+import { MpesaPromptCard } from "@/components/trip/mpesa-prompt-card";
 import { PayPanel, PaymentHistory } from "@/components/trip/pay-panel";
-import { MpesaQuotePay } from "@/components/trip/mpesa-quote-pay";
 import {
     ENTER,
     HERO_BG,
@@ -111,6 +112,8 @@ export default function EnquiryPaymentPage() {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // Keeps the M-Pesa card on screen after success so the customer sees the confirmation.
+    const [paidNow, setPaidNow] = useState(false);
 
     const load = useCallback(
         async (silent = false) => {
@@ -183,6 +186,11 @@ export default function EnquiryPaymentPage() {
             .then(setDetails)
             .catch(() => setDetailsFailed(true));
     }, [payable, details, detailsFailed]);
+
+    // Deposit is in: staff create the booking, and the balance is then paid from it.
+    const depositCovered = !!view && view.paid > 0 && view.deposit === 0 && view.due > 0;
+    const showMpesa =
+        !!view && STK_ENABLED && ((payable && !hasPending && !depositCovered) || paidNow);
 
     /* States */
 
@@ -269,12 +277,14 @@ export default function EnquiryPaymentPage() {
                                 <span className="ml-2 text-sm font-normal text-white/60">due</span>
                             </p>
                             <p className="mt-2 max-w-lg text-sm leading-6 text-white/65">
-                                {view.fullUpfront
-                                    ? "Your trip starts within 14 days, so the full amount is due now."
-                                    : `A ${PAYMENT_DETAILS.depositPercent}% deposit (${money(
-                                        view.deposit,
-                                        view.currency,
-                                    )}) confirms your trip. The balance is due 14 days before you travel.`}
+                                {depositCovered
+                                    ? "Your deposit is in. We're preparing your booking; you can pay the balance from My bookings."
+                                    : view.fullUpfront
+                                        ? "Your trip starts within 14 days, so the full amount is due now."
+                                        : `A ${PAYMENT_DETAILS.depositPercent}% deposit (${money(
+                                            view.deposit,
+                                            view.currency,
+                                        )}) confirms your trip. The balance is due 14 days before you travel.`}
                             </p>
                         </>
                     ) : (
@@ -298,29 +308,47 @@ export default function EnquiryPaymentPage() {
                     </p>
                 </div>
             )}
-            {payable && view && view.currency === "KES" && !hasPending && (
-                <MpesaQuotePay
-                    quoteId={view.quote.id}
-                    suggestions={view.suggestions}
-                    onPaid={() => void load(true)}
-                />
-            )}
-
-            {/* Pay, or explain why there is nothing to pay */}
-            {payable && view ? (
-                <PayPanel
-                    key={view.due}
-                    enquiryId={detail.id}
+            {showMpesa && view && (
+                <MpesaPromptCard
                     quoteId={view.quote.id}
                     currency={view.currency}
                     amountDue={view.due}
-                    reference={reference}
-                    details={details}
-                    detailsFailed={detailsFailed}
-                    hasPending={hasPending}
+                    defaultAmount={view.deposit || view.due}
+                    minAmount={view.deposit}
                     suggestions={view.suggestions}
-                    onSubmitted={() => void load(true)}
+                    onPaid={() => {
+                        setPaidNow(true);
+                        void load(true);
+                    }}
                 />
+            )}
+
+            {/* Pay another way, or explain why there is nothing to pay */}
+            {payable && view ? (
+                (() => {
+                    const panel = (
+                        <PayPanel
+                            key={view.due}
+                            enquiryId={detail.id}
+                            quoteId={view.quote.id}
+                            currency={view.currency}
+                            amountDue={view.due}
+                            defaultAmount={view.deposit || view.due}
+                            minAmount={view.deposit}
+                            reference={reference}
+                            details={details}
+                            detailsFailed={detailsFailed}
+                            hasPending={hasPending}
+                            suggestions={view.suggestions}
+                            onSubmitted={() => void load(true)}
+                        />
+                    );
+                    return showMpesa || depositCovered ? (
+                        <OtherWaysToPay defaultOpen={hasPending}>{panel}</OtherWaysToPay>
+                    ) : (
+                        panel
+                    );
+                })()
             ) : acceptedPaidInFull ? (
                 <Notice
                     title="Payment received"

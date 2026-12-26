@@ -8,7 +8,7 @@ const STK_ENABLED = process.env.NEXT_PUBLIC_MPESA_STK_ENABLED === "true";
 export interface PaymentOptions {
     /** Money is still owed on a booking that can take payments. */
     due: boolean;
-    /** M-Pesa prompt: KES bookings only, confirmed automatically. */
+    /** M-Pesa prompt: any currency (the server converts to KES), confirmed automatically. */
     mpesa: boolean;
     /** Bank transfer or paybill with a transaction code, filed against the accepted quote. */
     manual: boolean;
@@ -22,7 +22,7 @@ export function paymentOptions(
     const { balance } = paymentPosition(booking);
     const due = !isInactive(booking.status) && balance > 0;
 
-    const mpesa = due && STK_ENABLED && String(booking.currency).toUpperCase() === "KES";
+    const mpesa = due && STK_ENABLED;
     const manual = due && !!enquiry?.quotes?.some((q) => q.status === "ACCEPTED");
 
     return { due, mpesa, manual, canPay: mpesa || manual };

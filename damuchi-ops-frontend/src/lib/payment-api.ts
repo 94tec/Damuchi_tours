@@ -96,6 +96,13 @@ export const paymentApi = {
         return response.data;
     },
 
+    async mpesaPreview(currency: string, amount: number): Promise<{ kesAmount: number }> {
+        const response = await apiClient.get<{ kesAmount: number }>(
+            "/payments/mpesa/preview", {params: { currency, amount },
+        });
+        return response.data;
+       },
+
     // ── Admin ──
     async adminList(view: PaymentQueueView, page = 0, size = 50): Promise<PagedResponse<PaymentSubmissionResponse>> {
         const response = await apiClient.get<PagedResponse<PaymentSubmissionResponse>>(

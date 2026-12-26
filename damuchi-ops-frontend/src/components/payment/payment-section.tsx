@@ -19,10 +19,10 @@ import type { PaymentDetails, TripBooking } from "@/types/trip-types";
    "PAID ANOTHER WAY?" DISCLOSURE
 ============================================================ */
 
-function OtherWaysToPay({
-                            defaultOpen,
-                            children,
-                        }: {
+export function OtherWaysToPay({
+                                   defaultOpen,
+                                   children,
+                               }: {
     defaultOpen: boolean;
     children: React.ReactNode;
 }) {
@@ -101,7 +101,8 @@ export function PaymentSection({
     const position = paymentPosition(booking);
     const targets = paymentTargets(booking);
 
-    const showMpesa = options.mpesa || paidNow;
+    // A bank claim awaiting staff blocks a prompt, so the customer can't pay twice.
+    const showMpesa = (options.mpesa && !hasPending) || paidNow;
     const showManual = options.manual && !!enquiryId && !!quoteId;
     const showHold =
         String(booking.status).toUpperCase() === "PENDING_PAYMENT" && !!booking.holdExpiresAt;
@@ -151,6 +152,7 @@ export function PaymentSection({
             {showMpesa && (
                 <MpesaPromptCard
                     bookingId={booking.id}
+                    currency={booking.currency ?? "KES"}
                     amountDue={position.balance}
                     defaultAmount={targets.payNow}
                     minAmount={targets.minNow}
