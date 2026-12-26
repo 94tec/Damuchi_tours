@@ -67,18 +67,15 @@ export const paymentApi = {
     // ── Customer: M-Pesa prompt (needs payments.mpesa.enabled=true on the server) ──
 
     /**
-     * Sends an M-Pesa prompt to the customer's phone for one of their bookings.
-     *
-     * Server rules this relies on: the amount is re-checked against the booking
-     * balance (whole KES, KES bookings only), a deposit-sized minimum applies while
-     * the booking is PENDING_PAYMENT, 409 means a prompt is already waiting, and the
-     * Idempotency-Key header makes a repeated request return the first result instead
-     * of sending a second prompt.
+     * Sends an M-Pesa prompt for an accepted quote (quoteId, before the booking exists)
+     * or a booking balance (bookingId). `amount` is in the quote's or booking's own
+     * currency; the server converts it and charges the phone in KES. It also re-checks
+     * the amount, enforces the deposit minimum and refuses a second open prompt (409).
      */
     async startMpesaPrompt(
         payload: ({ bookingId: string } | { quoteId: string }) & {
             amount: number;
-            phoneNumber: string;
+            phoneNumber: string; // 2547XXXXXXXX or 2541XXXXXXXX
         },
         idempotencyKey: string = crypto.randomUUID(),
     ): Promise<MpesaPromptStart> {
@@ -90,18 +87,20 @@ export const paymentApi = {
         return response.data;
     },
 
+    /** Shilling estimate for a foreign-currency amount, shown before the customer pays. */
+    async mpesaPreview(currency: string, amount: number): Promise<{ kesAmount: number }> {
+        const response = await apiClient.get<{ kesAmount: number }>(
+            "/payments/mpesa/preview",
+            { params: { currency, amount } },
+        );
+        return response.data;
+    },
+
     /** Poll after startMpesaPrompt until the status is no longer PENDING. */
     async mpesaPromptStatus(paymentId: string): Promise<MpesaPromptStatus> {
         const response = await apiClient.get<MpesaPromptStatus>(`/payments/${paymentId}/status`);
         return response.data;
     },
-
-    async mpesaPreview(currency: string, amount: number): Promise<{ kesAmount: number }> {
-        const response = await apiClient.get<{ kesAmount: number }>(
-            "/payments/mpesa/preview", {params: { currency, amount },
-        });
-        return response.data;
-       },
 
     // ── Admin ──
     async adminList(view: PaymentQueueView, page = 0, size = 50): Promise<PagedResponse<PaymentSubmissionResponse>> {
@@ -133,9 +132,8 @@ export const paymentApi = {
     },
 
     /**
-     * Legacy: bookings used to be created here, after verification. Under the new flow
-     * the booking exists from quote acceptance, so verifying a claim credits it directly.
-     * Keep this only until the backend drops the endpoint.
+     * Creates the booking from a VERIFIED payment (including an M-Pesa deposit on a quote).
+     * This is how every booking is made, so keep it and the backend endpoint.
      */
     async adminCreateBooking(submissionId: string, payload: CreateBookingPayload): Promise<BookingCreatedResponse> {
         const response = await apiClient.post<BookingCreatedResponse>(

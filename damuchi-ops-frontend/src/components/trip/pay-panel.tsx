@@ -225,6 +225,8 @@ export interface PayPanelProps {
     /** Optional quick-fill chips under the amount field, e.g. deposit and full amount. */
     suggestions?: Array<{ label: string; amount: number }>;
     onSubmitted: () => void;
+    /** Tab shown first. */
+    initialChannel?: PaymentChannel;
 }
 
 export function PayPanel({
@@ -240,8 +242,9 @@ export function PayPanel({
                              hasPending,
                              suggestions,
                              onSubmitted,
+                             initialChannel = "MPESA",
                          }: PayPanelProps) {
-    const [channel, setChannel] = useState<PaymentChannel>("MPESA");
+    const [channel, setChannel] = useState<PaymentChannel>(initialChannel);
     const [code, setCode] = useState("");
     const [amount, setAmount] = useState(String(defaultAmount ?? amountDue));
     const [when, setWhen] = useState(nowLocalInput);
@@ -270,9 +273,9 @@ export function PayPanel({
                     ? "Use at most two decimal places."
                     : amountNumber < Math.min(minAmount ?? 0, amountDue) - 0.001
                         ? `Pay at least ${money(Math.min(minAmount ?? 0, amountDue), currency)} to confirm your booking.`
-                    : amountNumber > amountDue + 0.001
-                        ? `This is more than the ${money(amountDue, currency)} still due.`
-                        : null,
+                        : amountNumber > amountDue + 0.001
+                            ? `This is more than the ${money(amountDue, currency)} still due.`
+                            : null,
         when: !when
             ? "Choose when you paid."
             : new Date(when).getTime() > Date.now() + 5 * 60_000

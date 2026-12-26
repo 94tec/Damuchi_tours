@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { OtherWaysToPay } from "@/components/payment/payment-section";
+import { PayChoice } from "@/components/payment/pay-choice";
 import { MpesaPromptCard } from "@/components/trip/mpesa-prompt-card";
 import { PayPanel, PaymentHistory } from "@/components/trip/pay-panel";
 import {
@@ -189,8 +189,7 @@ export default function EnquiryPaymentPage() {
 
     // Deposit is in: staff create the booking, and the balance is then paid from it.
     const depositCovered = !!view && view.paid > 0 && view.deposit === 0 && view.due > 0;
-    const showMpesa =
-        !!view && STK_ENABLED && ((payable && !hasPending && !depositCovered) || paidNow);
+    const offerPrompt = STK_ENABLED && ((payable && !hasPending && !depositCovered) || paidNow);
 
     /* States */
 
@@ -308,27 +307,27 @@ export default function EnquiryPaymentPage() {
                     </p>
                 </div>
             )}
-            {showMpesa && view && (
-                <MpesaPromptCard
-                    quoteId={view.quote.id}
-                    currency={view.currency}
-                    amountDue={view.due}
-                    defaultAmount={view.deposit || view.due}
-                    minAmount={view.deposit}
-                    suggestions={view.suggestions}
-                    onPaid={() => {
-                        setPaidNow(true);
-                        void load(true);
-                    }}
-                />
-            )}
-
-            {/* Pay another way, or explain why there is nothing to pay */}
-            {payable && view ? (
+            {/* Pay, or explain why there is nothing to pay */}
+            {view && (payable || paidNow) ? (
                 (() => {
-                    const panel = (
+                    const prompt = offerPrompt ? (
+                        <MpesaPromptCard
+                            quoteId={view.quote.id}
+                            currency={view.currency}
+                            amountDue={view.due}
+                            defaultAmount={view.deposit || view.due}
+                            minAmount={view.deposit}
+                            suggestions={view.suggestions}
+                            onPaid={() => {
+                                setPaidNow(true);
+                                void load(true);
+                            }}
+                        />
+                    ) : null;
+                    const manual = (channel: "MPESA" | "BANK_TRANSFER") => (
                         <PayPanel
-                            key={view.due}
+                            key={`${channel}-${view.due}`}
+                            initialChannel={channel}
                             enquiryId={detail.id}
                             quoteId={view.quote.id}
                             currency={view.currency}
@@ -343,10 +342,16 @@ export default function EnquiryPaymentPage() {
                             onSubmitted={() => void load(true)}
                         />
                     );
-                    return showMpesa || depositCovered ? (
-                        <OtherWaysToPay defaultOpen={hasPending}>{panel}</OtherWaysToPay>
-                    ) : (
-                        panel
+                    // A claim being checked: show it, don't offer a second payment.
+                    if (hasPending) return manual("BANK_TRANSFER");
+                    return (
+                        <PayChoice
+                            mpesaPrompt={prompt}
+                            hasPaybill={!!(details?.mpesaPaybill || details?.mpesaAccount)}
+                            details={details}
+                            reference={reference}
+                            renderManual={manual}
+                        />
                     );
                 })()
             ) : acceptedPaidInFull ? (
