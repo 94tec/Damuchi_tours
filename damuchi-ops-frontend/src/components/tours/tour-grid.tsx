@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 
 import { CategoryFilter } from "@/components/landing/category-filter";
+import { EnquiryModal } from "@/components/landing/enquiry/enquiry-modal";
+import { TourCard } from "@/components/tours/tour-card";
 import { TourShowcaseSection } from "@/components/tours/tour-showcase-section";
 import { TourCardSkeleton } from "@/components/tours/tour-card-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -39,6 +41,8 @@ const CATEGORY_OPTIONS = CATEGORIES.map(([value, label]) => ({
 }));
 
 const PAGE_SIZE = 12;
+/** Category pages list everything that matches, so they ask for more at once. */
+const CATEGORY_PAGE_SIZE = 48;
 
 interface SearchEventDetail {
     search?: string;
@@ -48,6 +52,11 @@ interface SearchEventDetail {
 interface TourGridProps {
     initialCategory?: TourCategory | null;
     initialSearch?: string;
+    /** Page scope. Stays applied when the visitor changes or clears the category. */
+    country?: string;
+    destination?: string;
+    /** "page" drops the home-page heading and shows a grid instead of the carousel. */
+    variant?: "home" | "page";
 }
 
 function normalizeCategory(
@@ -66,7 +75,13 @@ function normalizeCategory(
 export function TourGrid({
                              initialCategory = null,
                              initialSearch = "",
+                             country,
+                             destination,
+                             variant = "home",
                          }: TourGridProps) {
+    const isPage = variant === "page";
+    // The search endpoint ignores category, so chips would do nothing on these pages.
+    const showFilters = !(isPage && initialSearch);
     const [tours, setTours] = useState<TourSummary[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -113,7 +128,10 @@ export function TourGrid({
                 // manual if/else is needed here like there was for tourAdminApi.
                 const data = await tourApi.getTours({
                     page: 0,
-                    size: PAGE_SIZE,
+                    size: isPage ? CATEGORY_PAGE_SIZE : PAGE_SIZE,
+                    // The API lowercases the stored value but not this parameter.
+                    country: country?.toLowerCase(),
+                    destination: destination?.toLowerCase(),
                     category: category ?? undefined,
                     q: query,
                     signal: controller.signal,
@@ -164,7 +182,7 @@ export function TourGrid({
                 }
             }
         },
-        [],
+        [isPage, country, destination],
     );
 
     useEffect(() => {
@@ -258,12 +276,13 @@ export function TourGrid({
             "
         >
             {/* Atmospheric background */}
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-            >
+            {!isPage && (
                 <div
-                    className="
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                >
+                    <div
+                        className="
                         absolute
                         left-1/2
                         top-0
@@ -274,10 +293,10 @@ export function TourGrid({
                         bg-expedition-clay/5
                         blur-3xl
                     "
-                />
+                    />
 
-                <div
-                    className="
+                    <div
+                        className="
                         absolute
                         right-0
                         top-1/3
@@ -287,40 +306,46 @@ export function TourGrid({
                         bg-accent/5
                         blur-3xl
                     "
-                />
-            </div>
+                    />
+                </div>
+            )}
 
-            <div className="container relative">
+            <div className={isPage ? "relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" : "container relative"}>
                 {/* Section heading */}
-                <motion.div
-                    initial={
-                        shouldReduceMotion
-                            ? false
-                            : {
-                                opacity: 0,
-                                y: 20,
-                            }
-                    }
-                    whileInView={
-                        shouldReduceMotion
-                            ? undefined
-                            : {
-                                opacity: 1,
-                                y: 0,
-                            }
-                    }
-                    viewport={{
-                        once: true,
-                        amount: 0.25,
-                    }}
-                    transition={{
-                        duration: 0.55,
-                        ease: "easeOut",
-                    }}
-                    className="mx-auto max-w-3xl text-center"
-                >
-                    <div
-                        className="
+                {isPage ? (
+                    <h2 id="tour-catalogue-heading" className="sr-only">
+                        Journeys
+                    </h2>
+                ) : (
+                    <motion.div
+                        initial={
+                            shouldReduceMotion
+                                ? false
+                                : {
+                                    opacity: 0,
+                                    y: 20,
+                                }
+                        }
+                        whileInView={
+                            shouldReduceMotion
+                                ? undefined
+                                : {
+                                    opacity: 1,
+                                    y: 0,
+                                }
+                        }
+                        viewport={{
+                            once: true,
+                            amount: 0.25,
+                        }}
+                        transition={{
+                            duration: 0.55,
+                            ease: "easeOut",
+                        }}
+                        className="mx-auto max-w-3xl text-center"
+                    >
+                        <div
+                            className="
                             inline-flex
                             items-center
                             gap-2
@@ -331,14 +356,14 @@ export function TourGrid({
                             px-3
                             py-1.5
                         "
-                    >
-                        <Compass
-                            className="h-3.5 w-3.5 text-accent"
-                            aria-hidden="true"
-                        />
+                        >
+                            <Compass
+                                className="h-3.5 w-3.5 text-accent"
+                                aria-hidden="true"
+                            />
 
-                        <span
-                            className="
+                            <span
+                                className="
                                 font-mono
                                 text-[10px]
                                 font-semibold
@@ -346,14 +371,14 @@ export function TourGrid({
                                 tracking-[0.18em]
                                 text-accent
                             "
-                        >
+                            >
                             The Safari Catalogue
                         </span>
-                    </div>
+                        </div>
 
-                    <h2
-                        id="tour-catalogue-heading"
-                        className="
+                        <h2
+                            id="tour-catalogue-heading"
+                            className="
                             mt-4
                             font-display
                             text-3xl
@@ -363,16 +388,16 @@ export function TourGrid({
                             sm:text-4xl
                             lg:text-5xl
                         "
-                    >
-                        Journeys worth
-                        <span className="text-accent">
+                        >
+                            Journeys worth
+                            <span className="text-accent">
                             {" "}
-                            rearranging your year for.
+                                rearranging your year for.
                         </span>
-                    </h2>
+                        </h2>
 
-                    <p
-                        className="
+                        <p
+                            className="
                             mx-auto
                             mt-4
                             max-w-2xl
@@ -381,56 +406,69 @@ export function TourGrid({
                             text-muted-foreground
                             sm:text-base
                         "
-                    >
-                        From wildlife-filled savannahs to Indian
-                        Ocean escapes, discover thoughtfully curated
-                        journeys led by people who know East Africa
-                        intimately.
-                    </p>
-                </motion.div>
+                        >
+                            From wildlife-filled savannahs to Indian
+                            Ocean escapes, discover thoughtfully curated
+                            journeys led by people who know East Africa
+                            intimately.
+                        </p>
+                    </motion.div>
+                )}
 
                 {/* Category filters */}
-                <motion.div
-                    initial={
-                        shouldReduceMotion
-                            ? false
-                            : {
-                                opacity: 0,
-                                y: 12,
-                            }
-                    }
-                    whileInView={
-                        shouldReduceMotion
-                            ? undefined
-                            : {
-                                opacity: 1,
-                                y: 0,
-                            }
-                    }
-                    viewport={{
-                        once: true,
-                        amount: 0.15,
-                    }}
-                    transition={{
-                        duration: 0.5,
-                        delay: 0.08,
-                        ease: "easeOut",
-                    }}
-                    className="mt-8"
-                >
-                    <CategoryFilter
-                        options={CATEGORY_OPTIONS}
-                        value={activeCategory}
-                        onChange={handleCategoryClick}
-                    />
-                </motion.div>
+                {showFilters && isPage && (
+                    <div className="mt-8">
+                        <CategoryFilter
+                            options={CATEGORY_OPTIONS}
+                            value={activeCategory}
+                            onChange={handleCategoryClick}
+                        />
+                    </div>
+                )}
+                {!isPage && (
+                    <motion.div
+                        initial={
+                            shouldReduceMotion
+                                ? false
+                                : {
+                                    opacity: 0,
+                                    y: 12,
+                                }
+                        }
+                        whileInView={
+                            shouldReduceMotion
+                                ? undefined
+                                : {
+                                    opacity: 1,
+                                    y: 0,
+                                }
+                        }
+                        viewport={{
+                            once: true,
+                            amount: 0.15,
+                        }}
+                        transition={{
+                            duration: 0.5,
+                            delay: 0.08,
+                            ease: "easeOut",
+                        }}
+                        className="mt-8"
+                    >
+                        <CategoryFilter
+                            options={CATEGORY_OPTIONS}
+                            value={activeCategory}
+                            onChange={handleCategoryClick}
+                        />
+                    </motion.div>
+                )}
 
                 {/* Result summary */}
                 <div className="mt-7 min-h-7">
                     <AnimatePresence mode="wait">
                         {!isLoading &&
                         !error &&
-                        totalCount !== null ? (
+                        totalCount !== null &&
+                        !(isPage && totalCount === 0) ? (
                             <motion.div
                                 key={`${activeSearch}-${activeCategory}-${totalCount}`}
                                 initial={
@@ -475,7 +513,7 @@ export function TourGrid({
                                         } available`}
                                 </span>
 
-                                {activeSearch && (
+                                {activeSearch && !isPage && (
                                     <span
                                         className="
                                             inline-flex
@@ -515,7 +553,7 @@ export function TourGrid({
                                     </span>
                                 )}
 
-                                {hasFilters && (
+                                {hasFilters && !isPage && (
                                     <button
                                         type="button"
                                         onClick={
@@ -633,6 +671,16 @@ export function TourGrid({
                                 />
                             </motion.div>
 
+                        ) : tours.length === 0 && isPage && activeCategory === initialCategory ? (
+                            <motion.div key="none-listed">
+                                <EmptyState
+                                    icon={Compass}
+                                    title="Nothing listed here yet"
+                                    description="Tell us what you have in mind and our team will put a quote together."
+                                    action={<EnquiryModal source="category-page-empty" />}
+                                />
+                            </motion.div>
+
                         ) : tours.length === 0 ? (
                             /* =========================
                              * EMPTY
@@ -700,12 +748,22 @@ export function TourGrid({
                                     ease: [0.22, 1, 0.36, 1],
                                 }}
                             >
-                                <TourShowcaseSection tours={tours} />
+                                {isPage ? (
+                                    <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                                        {tours.map((tour) => (
+                                            <li key={tour.id} className="min-w-0">
+                                                <TourCard tour={tour} />
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <TourShowcaseSection tours={tours} />
+                                )}
                             </motion.div>
                         )}
                     </AnimatePresence>
                 </div>
             </div>
         </section>
-);
+    );
 }

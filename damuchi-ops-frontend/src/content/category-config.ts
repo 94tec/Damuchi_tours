@@ -263,7 +263,6 @@ export const EXPERIENCE_CONFIG: CategoryConfigMap = {
         title: "Game Drives",
         description:
             "Classic open-vehicle safaris in search of the Big Five.",
-        search: "game drive",
         category: "WILDLIFE",
     },
 

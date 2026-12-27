@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
+import { whatsappUrl } from "@/lib/contact/contact";
+
 export default function WhatsAppPage() {
-    redirect(
-        "https://wa.me/254700000000?text=Hello%20Damuchi%20Safaris"
-    );
+    redirect(whatsappUrl("Hello Kivana Trails & Safaris"));
 }

@@ -40,6 +40,10 @@ export default function ExperiencePage({
             description={config.description}
             category={config.category}
             search={config.search}
+            country={config.country}
+            destination={config.destination}
+            section={{ href: "/experiences", label: "Experiences", pages: EXPERIENCE_CONFIG }}
+            slug={params.slug}
         />
     );
 }

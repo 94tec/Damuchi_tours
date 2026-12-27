@@ -38,6 +38,10 @@ export default function SafariPage({
             description={config.description}
             category={config.category}
             search={config.search}
+            country={config.country}
+            destination={config.destination}
+            section={{ href: "/safaris", label: "Safaris", pages: SAFARI_CONFIG }}
+            slug={params.slug}
         />
     );
 }

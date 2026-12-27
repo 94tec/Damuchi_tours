@@ -28,7 +28,6 @@ export function TravelContentPage({
         <MarketingPage
             title={title}
             description={description}
-            eyebrow="Travel Planning"
         >
             <div className="space-y-12">
                 {highlights.length > 0 && (
@@ -66,7 +65,7 @@ export function TravelContentPage({
                             {tips.map((tip) => (
                                 <div
                                     key={tip}
-                                    className="rounded-xl border border-green-200 bg-green-50 p-4"
+                                    className="rounded-xl border border-green-200 bg-green-50 p-4 text-green-950"
                                 >
                                     {tip}
                                 </div>
@@ -88,7 +87,7 @@ export function TravelContentPage({
                             {warnings.map((warning) => (
                                 <div
                                     key={warning}
-                                    className="rounded-xl border border-amber-200 bg-amber-50 p-4"
+                                    className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950"
                                 >
                                     {warning}
                                 </div>

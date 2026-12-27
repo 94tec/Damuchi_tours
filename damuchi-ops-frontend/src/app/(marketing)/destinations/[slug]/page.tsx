@@ -38,7 +38,12 @@ export default function DestinationPage({
         <CategoryLandingPage
             title={config.title}
             description={config.description}
+            category={config.category}
             search={config.search}
+            country={config.country}
+            destination={config.destination}
+            section={{ href: "/destinations", label: "Destinations", pages: DESTINATION_CONFIG }}
+            slug={params.slug}
         />
     );
 }

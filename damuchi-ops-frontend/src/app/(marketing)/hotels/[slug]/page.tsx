@@ -38,7 +38,12 @@ export default function HotelPage({
         <CategoryLandingPage
             title={config.title}
             description={config.description}
+            category={config.category}
             search={config.search}
+            country={config.country}
+            destination={config.destination}
+            section={{ href: "/hotels", label: "Hotels", pages: HOTEL_CONFIG }}
+            slug={params.slug}
         />
     );
 }

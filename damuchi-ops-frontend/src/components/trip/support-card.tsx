@@ -1,7 +1,7 @@
 import { Mail, MessageCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { mailtoUrl, whatsappUrl } from "@/lib/contact";
+import { mailtoUrl, whatsappUrl } from "@/lib/contact/contact";
 
 export interface SupportCardProps {
     title: string;
