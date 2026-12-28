@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     default: "Kivana Trails & Safaris | Internal Staff Portal",
     template: "%s | Kivana Trails & Safaris Access",
   },
-  description: "Secure staff access and enquire-button.tsx management portal.",
+  description: "Secure staff access and tour management portal.",
   robots: {
     index: false,
     follow: false,
@@ -39,19 +39,20 @@ export const viewport: Viewport = {
   themeColor: "#0B1F1A",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover", // lets the phone tab bar clear the home indicator
 };
 
 export default function RootLayout({
-  children,
-}: {
+                                     children,
+                                   }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
+      <html lang="en" className={`${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="font-sans">
-        {children}
-        <Toaster />
+      {children}
+      <Toaster />
       </body>
-    </html>
+      </html>
   );
 }

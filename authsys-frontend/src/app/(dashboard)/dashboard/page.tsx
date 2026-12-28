@@ -1,17 +1,32 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Map, Users, ShieldCheck, KeyRound, AlertTriangle } from "lucide-react";
+import Link from "next/link";
+import { Map, Users, ShieldCheck, KeyRound, AlertTriangle, ChevronRight, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
+import { useSsoHandoff } from "@/components/layout/sso-nav-link";
+import { TOUR_PORTAL_URL } from "@/lib/portals";
 import { useAuthStore } from "@/store/auth-store";
 import { adminApi } from "@/lib/admin-api";
 import type { ApiError } from "@/types/auth";
 import type { DashboardStats } from "@/types/admin-control";
 import type { SystemStatusResponse } from "@/types/system";
+
+const ACTION_CLASS =
+    "flex min-h-14 items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted active:bg-muted";
+
+function ActionText({ label, desc }: { label: string; desc: string }) {
+  return (
+      <span className="min-w-0">
+        <span className="block font-medium leading-tight">{label}</span>
+        <span className="block text-xs text-muted-foreground">{desc}</span>
+      </span>
+  );
+}
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
@@ -20,6 +35,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [health, setHealth] = useState<SystemStatusResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const tours = useSsoHandoff(TOUR_PORTAL_URL, "/tours");
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -82,7 +98,7 @@ export default function DashboardPage() {
   const allOperational = services.length > 0 && services.every((s) => s.status === "up");
 
   return (
-      <div className="space-y-8">
+      <div className="space-y-5 sm:space-y-8">
         {/* Greeting */}
         <PageHeader
             eyebrow={new Date().toLocaleDateString("en-KE", {
@@ -95,47 +111,47 @@ export default function DashboardPage() {
         />
 
         {/* Stats */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {isLoading
               ? Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-28 rounded-xl" />
+                  <Skeleton key={i} className="h-32 rounded-xl sm:h-28" />
               ))
               : STAT_CARDS.map((s) => {
                 const Icon = s.icon;
                 return (
                     <Card key={s.label} className={s.urgent ? "border-warning/40 bg-warning/5" : ""}>
-                      <CardContent className="p-5">
-                        <div className="flex items-center justify-between">
+                      <CardContent className="p-4 sm:p-5">
+                        <div className="flex items-start justify-between gap-2">
                           <p className="text-sm font-medium text-muted-foreground">{s.label}</p>
                           <Icon
-                              className={`h-4 w-4 ${s.urgent ? "text-warning" : "text-accent"}`}
+                              className={`h-4 w-4 shrink-0 ${s.urgent ? "text-warning" : "text-accent"}`}
                               strokeWidth={1.75}
                           />
                         </div>
                         <p className="mt-2 font-display text-3xl font-medium tracking-tight">
                           {s.value}
                         </p>
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">{s.sub}</p>
+                        <p className="mt-0.5 break-words text-xs text-muted-foreground">{s.sub}</p>
                       </CardContent>
                     </Card>
                 );
               })}
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-4 sm:gap-5 xl:grid-cols-2">
           {/* System health */}
-          <Card>
-            <CardHeader>
+          <Card className="order-2 xl:order-1">
+            <CardHeader className="p-4 sm:p-6">
               <CardTitle className="text-base">System health</CardTitle>
               <CardDescription>
                 {isLoading
                     ? "Checking services…"
                     : health
-                        ? `${allOperational ? "All services operational" : "Some services need attention"} · authSys on port 8001`
+                        ? allOperational ? "All services operational" : "Some services need attention"
                         : "Health check unavailable"}
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0">
               {isLoading ? (
                   Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-6 w-full" />)
               ) : services.length === 0 ? (
@@ -145,12 +161,12 @@ export default function DashboardPage() {
                   </div>
               ) : (
                   services.map((s) => (
-                      <div key={s.label} className="flex items-center justify-between">
-                        <div className="text-sm">
+                      <div key={s.label} className="flex items-center justify-between gap-3">
+                        <div className="min-w-0 text-sm">
                           <p>{s.label}</p>
-                          <p className="text-xs text-muted-foreground">{s.detail}</p>
+                          <p className="break-words text-xs text-muted-foreground">{s.detail}</p>
                         </div>
-                        <Badge variant={s.status === "up" ? "success" : "destructive"} className="text-[10px]">
+                        <Badge variant={s.status === "up" ? "success" : "destructive"} className="shrink-0 text-[10px]">
                           ● {s.status === "up" ? "Operational" : "Down"}
                         </Badge>
                       </div>
@@ -159,15 +175,20 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* Quick links */}
-          <Card>
-            <CardHeader>
+          {/* Quick links come first on phones: they're what people act on. */}
+          <Card className="order-1 xl:order-2">
+            <CardHeader className="p-4 sm:p-6">
               <CardTitle className="text-base">Quick actions</CardTitle>
               <CardDescription>Jump to what needs attention</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent className="space-y-1 p-2 pt-0 sm:p-4 sm:pt-0">
+              <a href={tours.plainHref} onClick={tours.handleClick} className={ACTION_CLASS}>
+                <ActionText label="Manage tour catalogue" desc="Add, edit, or deactivate tours" />
+                {tours.isHandingOff
+                    ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
+                    : <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground" />}
+              </a>
               {[
-                { href: "/tours", label: "Manage enquire-button.tsx catalogue", desc: "Add, edit, or deactivate tours" },
                 ...(isAdmin
                     ? [
                       { href: "/admin/pending", label: "Review pending approvals", desc: stats ? `${stats.pendingApprovals} waiting` : "—" },
@@ -178,17 +199,10 @@ export default function DashboardPage() {
                     : []),
                 { href: "/profile", label: "Update your profile", desc: "Personal details & password" },
               ].map((link) => (
-                  <a
-                      key={link.href}
-                      href={link.href}
-                      className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted"
-                  >
-                    <div>
-                      <p className="font-medium leading-tight">{link.label}</p>
-                      <p className="text-xs text-muted-foreground">{link.desc}</p>
-                    </div>
-                    <span className="text-muted-foreground">→</span>
-                  </a>
+                  <Link key={link.href} href={link.href} className={ACTION_CLASS}>
+                    <ActionText label={link.label} desc={link.desc} />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </Link>
               ))}
             </CardContent>
           </Card>

@@ -15,18 +15,8 @@ interface SsoNavLinkProps {
     isActive?: boolean;
 }
 
-/**
- * Cross-portal nav link with secure session handoff.
- *
- * - Cmd/Ctrl/middle-click: falls through to a plain new-tab navigation
- *   (browser default) — the user lands logged out there, same as opening
- *   any external link. That's an acceptable tradeoff for preserving normal
- *   "open in new tab" behavior rather than fighting it.
- * - Plain click: fetches a one-time handoff code first, then navigates
- *   with the code (not a token) in the URL — see SsoHandoffController for
- *   why that's safe to put in a URL where a real token wouldn't be.
- */
-export function SsoNavLink({ targetPortalUrl, destinationPath = "/", label, icon: Icon, isActive }: SsoNavLinkProps) {
+/** Secure click handler for a link into the other portal. */
+export function useSsoHandoff(targetPortalUrl: string, destinationPath = "/") {
     const [isHandingOff, setIsHandingOff] = useState(false);
     const plainHref = `${targetPortalUrl}${destinationPath}`;
 
@@ -42,12 +32,29 @@ export function SsoNavLink({ targetPortalUrl, destinationPath = "/", label, icon
             url.searchParams.set("next", destinationPath);
             window.location.href = url.toString();
         } catch {
-            toast.error("Couldn't establish a secure session on the enquire-button.tsx portal — you'll need to sign in there.");
+            toast.error("Couldn't establish a secure session on the tour portal — you'll need to sign in there.");
             window.location.href = plainHref;
         } finally {
             setIsHandingOff(false);
         }
     }
+
+    return { plainHref, isHandingOff, handleClick };
+}
+
+/**
+ * Cross-portal nav link with secure session handoff.
+ *
+ * - Cmd/Ctrl/middle-click: falls through to a plain new-tab navigation
+ *   (browser default) — the user lands logged out there, same as opening
+ *   any external link. That's an acceptable tradeoff for preserving normal
+ *   "open in new tab" behavior rather than fighting it.
+ * - Plain click: fetches a one-time handoff code first, then navigates
+ *   with the code (not a token) in the URL — see SsoHandoffController for
+ *   why that's safe to put in a URL where a real token wouldn't be.
+ */
+export function SsoNavLink({ targetPortalUrl, destinationPath = "/", label, icon: Icon, isActive }: SsoNavLinkProps) {
+    const { plainHref, isHandingOff, handleClick } = useSsoHandoff(targetPortalUrl, destinationPath);
 
     return (
         <a

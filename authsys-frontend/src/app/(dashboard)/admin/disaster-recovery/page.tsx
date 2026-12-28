@@ -149,7 +149,7 @@ export default function DisasterRecoveryPage() {
             />
         ) : (
             <div className="rounded-xl border border-border bg-card">
-              <Table>
+              <Table className="stack-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>File</TableHead>
@@ -170,16 +170,16 @@ export default function DisasterRecoveryPage() {
                               </p>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Status">
                           <Badge variant={STATUS_BADGE[job.status]} className="text-[10px]">
                             {job.status}
                           </Badge>
                         </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">
+                        <TableCell data-label="Size" className="font-mono text-xs text-muted-foreground">
                           {formatBytes(job.fileSizeBytes)}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{job.triggeredBy}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
+                        <TableCell data-label="Triggered by" className="text-xs text-muted-foreground">{job.triggeredBy}</TableCell>
+                        <TableCell data-label="Started" className="text-xs text-muted-foreground">
                           {job.startedAt
                               ? formatDistanceToNow(new Date(job.startedAt), { addSuffix: true })
                               : "—"}
