@@ -162,7 +162,7 @@ export default function TeamPage() {
             <EmptyState icon={Users} title="No team members found" description="Try adjusting your search." />
         ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
-              <Table>
+              <Table className="stack-table">
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead>Member</TableHead>
@@ -193,8 +193,8 @@ export default function TeamPage() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell>
-                            <div className="flex flex-wrap gap-1">
+                          <TableCell data-label="Roles">
+                            <div className="flex flex-wrap justify-end gap-1 sm:justify-start">
                               {user.roles.map((r) => (
                                   <Badge key={r} variant="secondary" className="rounded-full text-[10px] font-medium">
                                     {r}
@@ -202,7 +202,7 @@ export default function TeamPage() {
                               ))}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <Badge
                                 variant={STATUS_BADGE[user.status] ?? "outline"}
                                 className="gap-1 rounded-full text-[10px] font-medium"
@@ -211,10 +211,10 @@ export default function TeamPage() {
                               {user.status.replace(/_/g, " ")}
                             </Badge>
                           </TableCell>
-                          <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                          <TableCell data-label="Joined" className="whitespace-nowrap text-xs text-muted-foreground">
                             {formatDistanceToNow(new Date(user.createdAt), { addSuffix: true })}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell data-label="Account" className="text-right">
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <Button
