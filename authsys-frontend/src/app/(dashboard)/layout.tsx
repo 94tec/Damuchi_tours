@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import { MobileNav } from "@/components/layout/mobile-nav";
 import { useAuthStore } from "@/store/auth-store";
 import {
   getRoles,
@@ -37,6 +38,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const accessToken = useAuthStore((s) => s.accessToken);
   const user = useAuthStore((s) => s.user);
   const redirected = useRef(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [hasHydrated, setHasHydrated] = useState(() => useAuthStore.persist.hasHydrated());
 
   useEffect(() => {
@@ -110,10 +112,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
       <div className="flex min-h-screen bg-background">
         <Sidebar />
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <Topbar />
-          <main className="flex-1 overflow-y-auto p-6 lg:p-8">{children}</main>
+        {/* min-w-0 lets wide tables scroll inside the column instead of stretching the page. */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Topbar onOpenMenu={() => setMenuOpen(true)} />
+          {/* Extra bottom space on phones so the tab bar never covers content. */}
+          <main className="flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:p-8">
+            {children}
+          </main>
         </div>
+        <MobileNav open={menuOpen} onOpenChange={setMenuOpen} />
       </div>
   );
 }
