@@ -610,7 +610,7 @@ export default function AdminEnquiriesPage() {
 
             {/* PIPELINE METRICS */}
             {summary && (
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
                     <EnquiryMetric label="New" value={summary.newCount} icon={Inbox} className="border-amber-200/60 dark:border-amber-900/50" />
                     <EnquiryMetric label="Contacted" value={summary.contactedCount} icon={UserCheck} />
                     <EnquiryMetric label="Quoted" value={summary.quotedCount} icon={Send} />
@@ -748,7 +748,7 @@ export default function AdminEnquiriesPage() {
                     </div>
 
                     {/* MOBILE CARDS */}
-                    <div className="grid gap-3 lg:hidden">
+                    <div className="grid grid-cols-1 gap-3 lg:hidden">
                         {enquiries.map((enquiry) => (
                             <Card key={enquiry.id} className="cursor-pointer transition-all hover:border-primary/30" onClick={() => openDetail(enquiry.id)}>
                                 <CardContent className="p-4">

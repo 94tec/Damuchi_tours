@@ -201,15 +201,15 @@ function StatCard({
                     : ""
             }
         >
-            <CardContent className="p-5">
-                <div className="flex items-start justify-between gap-4">
+            <CardContent className="p-3.5 sm:p-5">
+                <div className="flex items-start justify-between gap-2 sm:gap-4">
                     <div className="min-w-0">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                        <p className="break-words text-[10px] font-semibold uppercase tracking-wide text-muted-foreground sm:text-[11px] sm:tracking-[0.12em]">
                             {label}
                         </p>
 
                         <p
-                            className={`mt-2 font-display text-3xl font-semibold tracking-tight ${
+                            className={`mt-1.5 font-display text-2xl sm:mt-2 sm:text-3xl font-semibold tracking-tight ${
                                 accent ? "text-primary" : "text-foreground"
                             }`}
                         >
@@ -224,7 +224,7 @@ function StatCard({
                     </div>
 
                     <div
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                        className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:flex ${
                             accent
                                 ? "bg-primary/10 text-primary"
                                 : "bg-muted text-muted-foreground"
@@ -249,7 +249,7 @@ function RecentBookingRow({
 }) {
     return (
         <Link
-            href={`/bookings/${booking.id}`}
+            href="/bookings"
             className="
         group flex items-center gap-4 rounded-lg px-3 py-3
         transition-colors hover:bg-muted/60
@@ -278,6 +278,10 @@ function RecentBookingRow({
                         day: "numeric",
                         year: "numeric",
                     })}
+                </p>
+
+                <p className="mt-1 text-[11px] font-medium text-muted-foreground sm:hidden">
+                    {titleCase(booking.status)}
                 </p>
             </div>
 
@@ -323,8 +327,8 @@ function QuickAction({
         <Link
             href={href}
             className="
-        group flex items-center gap-3 rounded-xl
-        border border-border bg-card p-4
+        group flex min-w-0 flex-col items-start gap-2 rounded-xl
+        border border-border bg-card p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4
         transition-all
         hover:-translate-y-0.5
         hover:border-primary/30
@@ -348,14 +352,14 @@ function QuickAction({
                     {title}
                 </p>
 
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground sm:truncate">
                     {description}
                 </p>
             </div>
 
             <ArrowRight
                 className="
-          h-4 w-4 text-muted-foreground/50
+          hidden h-4 w-4 text-muted-foreground/50 sm:block
           transition-transform
           group-hover:translate-x-1
           group-hover:text-primary
@@ -428,7 +432,7 @@ export default function StaffDashboardPage() {
         try {
             /*
              * Keep stats and booking retrieval separate from the
-             * enquire-button.tsx API so a enquire-button.tsx failure doesn't destroy the dashboard.
+             * tour API so a tour failure doesn't destroy the dashboard.
              */
             const [bookingStats, allBookings] =
                 await Promise.all([
@@ -558,7 +562,7 @@ export default function StaffDashboardPage() {
         } catch (error) {
             toast.error(
                 (error as ApiError)?.message ||
-                "Couldn't update enquire-button.tsx status.",
+                "Couldn't update tour status.",
             );
         }
     }
@@ -585,7 +589,7 @@ export default function StaffDashboardPage() {
         } catch (error) {
             toast.error(
                 (error as ApiError)?.message ||
-                "Couldn't delete enquire-button.tsx.",
+                "Couldn't delete tour.",
             );
         } finally {
             setDeletingId(null);
@@ -638,7 +642,7 @@ export default function StaffDashboardPage() {
     ============================================================ */
 
     return (
-        <div className="space-y-8 pb-10">
+        <div className="space-y-5 sm:space-y-8 lg:pb-10">
 
             {/* ========================================================
           PAGE HEADER
@@ -649,7 +653,7 @@ export default function StaffDashboardPage() {
                 title="Operations dashboard"
                 subtitle="Bookings, tours and daily operational activity in one place."
                 action={
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                         <Button
                             variant="outline"
                             size="sm"
@@ -693,8 +697,8 @@ export default function StaffDashboardPage() {
 
             {bookingLoading ? (
                 <div className="
-          grid gap-4
-          sm:grid-cols-2
+          grid grid-cols-2 gap-3
+          sm:gap-4
           xl:grid-cols-4
         ">
                     {Array.from({
@@ -744,8 +748,8 @@ export default function StaffDashboardPage() {
                 </div>
             ) : (
                 <div className="
-          grid gap-4
-          sm:grid-cols-2
+          grid grid-cols-2 gap-3
+          sm:gap-4
           xl:grid-cols-4
         ">
                     <StatCard
@@ -792,13 +796,13 @@ export default function StaffDashboardPage() {
       ========================================================= */}
 
             <div className="
-        grid gap-6
+        grid gap-5 sm:gap-6
         xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,0.8fr)]
       ">
 
                 {/* Recent bookings */}
 
-                <Card>
+                <Card className="order-2 min-w-0 xl:order-1">
                     <CardHeader className="
             flex flex-row items-center
             justify-between
@@ -889,9 +893,9 @@ export default function StaffDashboardPage() {
                     </CardContent>
                 </Card>
 
-                {/* Quick actions */}
+                {/* Quick actions come first on phones: they're what people act on. */}
 
-                <div className="space-y-4">
+                <div className="order-1 min-w-0 space-y-3 sm:space-y-4 xl:order-2">
                     <div>
                         <h2 className="
               text-sm font-semibold
@@ -909,8 +913,7 @@ export default function StaffDashboardPage() {
                     </div>
 
                     <div className="
-            grid gap-3
-            sm:grid-cols-2
+            grid grid-cols-2 gap-3
             xl:grid-cols-1
           ">
                         <QuickAction
@@ -960,7 +963,7 @@ export default function StaffDashboardPage() {
                 <div className="
           flex flex-col gap-4
           border-t border-border
-          pt-8
+          pt-6 sm:pt-8
           sm:flex-row
           sm:items-end
           sm:justify-between
@@ -990,8 +993,10 @@ export default function StaffDashboardPage() {
                         </p>
                     </div>
 
+                    {/* The header already has "New tour" on phones. */}
                     <Button
                         size="sm"
+                        className="hidden sm:inline-flex"
                         asChild
                     >
                         <Link href="/tours/new">
@@ -1007,8 +1012,8 @@ export default function StaffDashboardPage() {
                     !tourError &&
                     totalElements > 0 && (
                         <div className="
-              grid gap-3
-              sm:grid-cols-3
+              grid grid-cols-3 gap-2
+              sm:gap-3
             ">
                             <StatCard
                                 label="Catalogue"
@@ -1020,9 +1025,9 @@ export default function StaffDashboardPage() {
                             />
 
                             <StatCard
-                                label="Active this page"
+                                label="Active"
                                 value={tourOverview.active}
-                                description={`${tourOverview.visible} loaded`}
+                                description={`of ${tourOverview.visible} shown`}
                                 icon={
                                     <CheckCircle2 className="h-5 w-5" />
                                 }
@@ -1031,7 +1036,7 @@ export default function StaffDashboardPage() {
                             <StatCard
                                 label="Featured"
                                 value={tourOverview.featured}
-                                description="Highlighted tours"
+                                description="Highlighted"
                                 icon={
                                     <Star className="h-5 w-5" />
                                 }
@@ -1153,7 +1158,7 @@ export default function StaffDashboardPage() {
                         description={
                             search
                                 ? "Try another search term or category."
-                                : "Create your first enquire-button.tsx to start building the catalogue."
+                                : "Create your first tour to start building the catalogue."
                         }
                     />
                 ) : (
@@ -1376,7 +1381,7 @@ export default function StaffDashboardPage() {
                                                         title="Edit tour"
                                                     >
                                                         <Link
-                                                            href={`/tours/${tour.id}`}
+                                                            href="/tours"
                                                         >
                                                             <Pencil className="h-3.5 w-3.5" />
                                                         </Link>
@@ -1450,10 +1455,10 @@ export default function StaffDashboardPage() {
                             </Table>
                         </div>
 
-                        {/* Mobile enquire-button.tsx cards */}
+                        {/* Mobile tour cards */}
 
                         <div className="
-              grid gap-3 lg:hidden
+              grid grid-cols-1 gap-3 lg:hidden
             ">
                             {tours.map((tour) => (
                                 <Card key={tour.id}>
@@ -1544,7 +1549,7 @@ export default function StaffDashboardPage() {
                                                 asChild
                                             >
                                                 <Link
-                                                    href={`/tours/${tour.id}`}
+                                                    href="/tours"
                                                 >
                                                     Manage
                                                     <ArrowRight className="h-3.5 w-3.5" />
@@ -1560,8 +1565,8 @@ export default function StaffDashboardPage() {
 
                         {totalPages > 1 && (
                             <div className="
-                flex items-center
-                justify-between pt-2
+                flex flex-wrap items-center
+                justify-between gap-3 pt-2
               ">
                 <span className="
                   text-xs

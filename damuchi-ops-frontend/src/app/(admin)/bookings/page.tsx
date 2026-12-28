@@ -235,7 +235,7 @@ export default function Page() {
             <EmptyState icon={BookOpen} title="No bookings found" description="Bookings will show up here once customers book a tour." />
         ) : (
             <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-              <Table>
+              <Table className="stack-table">
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead>Customer</TableHead>
@@ -254,7 +254,7 @@ export default function Page() {
                           <p className="font-medium leading-tight">{booking.customerName}</p>
                           <p className="text-xs text-muted-foreground">{booking.customerEmail}</p>
                         </TableCell>
-                        <TableCell className="text-sm">
+                        <TableCell data-label="Tour" className="text-sm">
                           <Link
                               href={`/bookings/${booking.id}`}
                               onClick={(e) => e.stopPropagation()}
@@ -263,17 +263,17 @@ export default function Page() {
                             {booking.tourName}
                           </Link>
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{formatDateShort(booking.tourDate)}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{booking.travelerCount}</TableCell>
-                        <TableCell className="whitespace-nowrap font-mono text-xs">
+                        <TableCell data-label="Date" className="text-xs text-muted-foreground">{formatDateShort(booking.tourDate)}</TableCell>
+                        <TableCell data-label="Travelers" className="text-xs text-muted-foreground">{booking.travelerCount}</TableCell>
+                        <TableCell data-label="Total" className="whitespace-nowrap font-mono text-xs">
                           {formatCurrency(booking.totalPrice, booking.currency)}
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Status">
                           <Badge variant={STATUS_BADGE[booking.status]} className="rounded-full text-[10px] font-medium">
                             {bookingStatusLabel(booking.status)}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{formatDateTime(booking.createdDate)}</TableCell>
+                        <TableCell data-label="Booked" className="text-xs text-muted-foreground">{formatDateTime(booking.createdDate)}</TableCell>
                       </TableRow>
                   ))}
                 </TableBody>
