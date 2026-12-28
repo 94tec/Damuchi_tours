@@ -302,7 +302,16 @@ export function EnquiryForm({
                         <CheckboxField
                             control={form.control}
                             name="consent"
-                            description="I agree to be contacted about this enquiry and understand my details will be handled according to the privacy policy."
+                            description={
+                                <>
+                                    I agree to be contacted about this enquiry and understand my details will be
+                                    handled according to the{" "}
+                                    <a href="/privacy" target="_blank" rel="noopener" className="underline underline-offset-4">
+                                        privacy policy
+                                    </a>
+                                    .
+                                </>
+                            }
                         />
 
                         <Button

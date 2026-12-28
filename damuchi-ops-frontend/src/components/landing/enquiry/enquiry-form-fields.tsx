@@ -385,7 +385,7 @@ export function CheckboxField({
     control: FieldControl;
     name: FieldName;
     title?: string;
-    description: string;
+    description: React.ReactNode;
 }) {
     return (
         <FormField

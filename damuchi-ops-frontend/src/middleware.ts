@@ -38,6 +38,8 @@ const PUBLIC_PATHS = [
   "/packing-list",
   "/travel-insurance",
   "/visa-information",
+  "/privacy",
+  "/terms",
   "/login-redirect",
   "/auth-callback",
   "/login-required",
@@ -50,12 +52,12 @@ export function middleware(request: NextRequest) {
 
   // ── 1. Always pass through Next.js internals and static files ────────────
   if (
-    pathname.startsWith("/_next/") ||
-    pathname.startsWith("/api/") ||
-    pathname === "/favicon.ico" ||
-    pathname === "/robots.txt" ||
-    pathname === "/site.webmanifest" ||
-    /\.(png|jpg|jpeg|gif|svg|ico|webp|woff|woff2|ttf|otf|css|js|map)(\?.*)?$/.test(pathname)
+      pathname.startsWith("/_next/") ||
+      pathname.startsWith("/api/") ||
+      pathname === "/favicon.ico" ||
+      pathname === "/robots.txt" ||
+      pathname === "/site.webmanifest" ||
+      /\.(png|jpg|jpeg|gif|svg|ico|webp|woff|woff2|ttf|otf|css|js|map)(\?.*)?$/.test(pathname)
   ) {
     return NextResponse.next();
   }

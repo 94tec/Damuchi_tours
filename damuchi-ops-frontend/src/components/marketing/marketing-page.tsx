@@ -18,6 +18,8 @@ interface MarketingPageProps {
     actions?: React.ReactNode;
     /** Set to false when the page ends with its own call to action. */
     closingBand?: boolean;
+    /** Set to false to drop the sales call to action above the footer. */
+    footerCta?: boolean;
 }
 
 /** Page width shared with the navbar and footer. */
@@ -33,6 +35,7 @@ export function MarketingPage({
                                   parent,
                                   actions,
                                   closingBand = true,
+                                  footerCta = true,
                               }: MarketingPageProps) {
     return (
         <div className="flex min-h-screen flex-col bg-background">
@@ -95,7 +98,7 @@ export function MarketingPage({
                 )}
             </main>
 
-            <Footer />
+            <Footer showCta={footerCta} />
         </div>
     );
 }

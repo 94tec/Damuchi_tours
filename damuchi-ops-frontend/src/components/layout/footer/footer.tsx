@@ -14,6 +14,8 @@ import {
 
 interface FooterProps {
     className?: string;
+    /** Set false on pages that should not carry the sales call to action. */
+    showCta?: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ interface FooterProps {
  * Tablet : link groups go 3-up
  * Desktop: brand (4 cols) + link groups (8 cols), contact panel in 3 columns
  */
-export function Footer({ className = "" }: FooterProps) {
+export function Footer({ className = "", showCta = true }: FooterProps) {
     return (
         <footer
             className={`relative isolate overflow-hidden bg-[#0B1F1A] text-white/70 ${className}`}
@@ -51,9 +53,13 @@ export function Footer({ className = "" }: FooterProps) {
 
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 {/* CTA */}
-                <div className="pb-10 pt-10 sm:pb-12 sm:pt-14 lg:pt-16">
-                    <FooterCta {...FOOTER_CTA} />
-                </div>
+                {showCta ? (
+                    <div className="pb-10 pt-10 sm:pb-12 sm:pt-14 lg:pt-16">
+                        <FooterCta {...FOOTER_CTA} />
+                    </div>
+                ) : (
+                    <div className="pt-12" />
+                )}
 
                 {/* Brand + links */}
                 <div className="grid gap-10 border-t border-white/10 py-10 sm:py-12 lg:grid-cols-12 lg:gap-8 lg:py-14">
