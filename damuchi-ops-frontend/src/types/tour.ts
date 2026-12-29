@@ -79,13 +79,15 @@ export interface TourPublic {
   maxGroupSize: number;
   pricePerPerson: number;
   currency: string;
-  coverImageUrl?: string;
+  coverImageUrl: string | null;
+  galleryImages?: string[];
   imageUrls: string[];
   highlights: string[];
   inclusions: string[];
   exclusions: string[];
   featured: boolean;
   totalBookings: number;
+
 }
 
 export interface TourAdmin extends TourPublic {
