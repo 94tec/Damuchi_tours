@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { VisitorProvider } from "@/components/landing/visitor-provider";
+import { AttributionTracker } from "@/components/tracker/attribution-tracker"
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             className={`${inter.variable} ${playfair.variable} ${jetbrainsMono.variable}`}
         >
         <body className="min-h-screen bg-background font-sans antialiased">
+        <AttributionTracker />
         <VisitorProvider>{children}</VisitorProvider>
         <Toaster />
         </body>

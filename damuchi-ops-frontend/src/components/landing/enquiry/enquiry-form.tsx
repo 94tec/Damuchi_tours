@@ -1,6 +1,7 @@
 // components/enquiry/enquiry-form.tsx
 "use client";
 
+import { getAttribution } from "@/lib/attribution"
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -122,7 +123,9 @@ export function EnquiryForm({
         try {
             // availabilityId is intentionally not sent in the payload (as before)
             const { tourId: id, availabilityId: _availabilityId, ...payload } = values;
-            await enquiryApi.createEnquiry(id, payload);
+            const body = { ...payload, ...getAttribution() };
+            await enquiryApi.createEnquiry(id, body);
+            //await enquiryApi.createEnquiry(id, payload);
 
             toast.success("Enquiry sent. We'll reply within 2 hours.");
             form.reset(baseDefaults as EnquiryFormValues);
