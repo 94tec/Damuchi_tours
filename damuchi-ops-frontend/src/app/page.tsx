@@ -17,6 +17,25 @@ import { StructuredData }      from "@/components/landing/structured-data";
 import type { Metadata }       from "next";
 
 const SITE_URL = process.env.NEXT_PUBLIC_TOUR_PORTAL_URL;
+
+export const metadata: Metadata = {
+    // `absolute` stops the layout's "%s | Kivana…" template from repeating the brand name.
+    title:       { absolute: "Kivana Trails & Safaris | East Africa's tours, real local guides" },
+    description: "Safaris across Kenya, Tanzania, Uganda & Rwanda — beach escapes, mountain treks, gorilla encounters, and cultural tours. Send an enquiry and hear back from a real local guide within hours.",
+    alternates:  { canonical: "/" },
+    robots:      { index: true, follow: true },
+    icons: {
+        icon: "/images/kivana-logo.png",
+        shortcut: "/images/kivana-logo.png",
+        apple: "/images/kivana-logo.png",
+    },
+    openGraph: {
+        title:       "Kivana Trails & Safaris | East Africa's tours, real local guides",
+        description: "Savannahs, coastlines, volcanoes, and gorillas — enquire directly with local experts across East Africa.",
+        type:        "website",
+    },
+};
+
 const orgJsonLd = {
     "@context": "https://schema.org",
     "@type": "TravelAgency",

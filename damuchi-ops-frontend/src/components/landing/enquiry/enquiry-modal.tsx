@@ -37,8 +37,12 @@ interface EnquiryModalProps {
     tourSummary?: TourSummary;
 }
 
-function priceOf(t: EnquiryTarget) {
-    return "pricePerPerson" in t ? t.pricePerPerson : (t.price ?? undefined);
+function priceOf(t: EnquiryTarget): number | undefined {
+    const { pricePerPerson, price } = t as {
+        pricePerPerson?: number | null;
+        price?: number | null;
+    };
+    return pricePerPerson ?? price ?? undefined;
 }
 
 export function EnquiryModal({
