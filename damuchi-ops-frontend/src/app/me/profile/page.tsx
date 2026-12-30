@@ -325,7 +325,7 @@ export default function ProfilePage() {
                             <div className="mt-4 flex flex-wrap items-center gap-2">
                                 <Badge
                                     variant={statusConfig.variant}
-                                    className="rounded-full border-white/15 px-3 py-1"
+                                    className="rounded-full border-white/15 px-3 py-1 text-white"
                                 >
                                     {statusConfig.label}
                                 </Badge>
