@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EnquiryModal } from "@/components/landing/enquiry/enquiry-modal";
 import { DISPLAY, MarketingPage, SHELL } from "@/components/marketing/marketing-page";
 import { TourGrid } from "@/components/tours/tour-grid";
-import { MoreCards } from "./more-cards";
+// import { MoreCards } from "./more-cards";
 import { Button } from "@/components/ui/button";
 import type { CategoryConfigMap } from "@/content/category-config";
 import type { TourCategory } from "@/types/tour";
@@ -68,19 +68,19 @@ export function CategoryLandingPage({
                 destination={destination}
             />
 
-            {others.length > 0 && (
-                <nav aria-labelledby="more-heading" className={`${SHELL} pb-16 pt-12 sm:pb-24 sm:pt-16`}>
-                    <h2 id="more-heading" className={`${DISPLAY} text-3xl tracking-tight sm:text-4xl`}>
-                        {slug ? `More ${section.label.toLowerCase()}` : `Browse ${section.label.toLowerCase()}`}
-                    </h2>
-                    <MoreCards
-                        items={others.map(([key, page]) => ({
-                            href: `${section.href}/${key}`,
-                            title: page.title,
-                        }))}
-                    />
-                </nav>
-            )}
+            {/*/* {others.length > 0 && (*/}
+            {/*    <nav aria-labelledby="more-heading" className={`${SHELL} pb-16 pt-12 sm:pb-24 sm:pt-16`}>*/}
+            {/*        <h2 id="more-heading" className={`${DISPLAY} text-3xl tracking-tight sm:text-4xl`}>*/}
+            {/*            {slug ? `More ${section.label.toLowerCase()}` : `Browse ${section.label.toLowerCase()}`}*/}
+            {/*        </h2>*/}
+            {/*        <MoreCards*/}
+            {/*            items={others.map(([key, page]) => ({*/}
+            {/*                href: `${section.href}/${key}`,*/}
+            {/*                title: page.title,*/}
+            {/*            }))}*/}
+            {/*        />*/}
+            {/*    </nav>*/}
+            {/*)} */}
 
         </MarketingPage>
     );
