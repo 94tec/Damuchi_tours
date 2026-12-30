@@ -8,6 +8,7 @@ import {
     ClockAlert,
     Wallet,
     TrendingUp,
+    BarChart3,
     type LucideIcon,
 } from "lucide-react";
 
@@ -29,7 +30,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     { href: "/tours", label: "Tour catalogue", short: "Tours", icon: Map, adminOnly: true, tab: true },
     { href: "/bookings", label: "Bookings", icon: CalendarCheck, tab: true },
     { href: "/payments", label: "Payments", icon: Wallet, adminOnly: true },
-    { href: "/revenue", label: "Revenue", icon: TrendingUp, adminOnly: true },
+    { href: "/revenue", label: "Revenue & Analytics\"", icon: TrendingUp, adminOnly: true },
     { href: "/customers", label: "Customers", icon: Users2, adminOnly: true },
     { href: "/availability", label: "Availability", icon: ClockAlert, adminOnly: true },
     { href: "/settings", label: "Settings", icon: Settings, adminOnly: true },

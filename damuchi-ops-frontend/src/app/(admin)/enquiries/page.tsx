@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { WhatsAppComposer, toWhatsAppNumber } from "@/components/landing/enquiry/whatsapp-composer";
 
 import {
     Table,
@@ -937,7 +938,7 @@ export default function AdminEnquiriesPage() {
                                             asChild
                                         >
                                             <a
-                                                href={`https://wa.me/${detail.phone.replace(/\D/g, "")}`}
+                                                href={`https://wa.me/${toWhatsAppNumber(detail.phone)}`}
                                                 target="_blank"
                                                 rel="noreferrer"
                                             >
@@ -1191,6 +1192,32 @@ export default function AdminEnquiriesPage() {
                                                 </div>
                                             )}
                                         </div>
+
+                                        {detail.preferredContact === "WHATSAPP" && detail.phone && (() => {
+                                            const quote =
+                                                detail.quotes.find((q) => q.status === "ACCEPTED") ??
+                                                detail.quotes.find((q) => q.status === "SENT");
+
+                                            return (
+                                                <section>
+                                                    <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                                                        WhatsApp message
+                                                    </p>
+                                                    <WhatsAppComposer
+                                                        key={`${detail.id}-${detail.status}`}
+                                                        enquiryId={detail.id}
+                                                        status={detail.status}
+                                                        preferredContact={detail.preferredContact}
+                                                        phone={detail.phone}
+                                                        fullName={detail.fullName}
+                                                        tourName={detail.tourName}
+                                                        currency={quote?.currency}
+                                                        totalPrice={quote?.totalPrice}
+                                                        validUntil={quote ? formatDate(quote.validUntil) : undefined}
+                                                    />
+                                                </section>
+                                            );
+                                        })()}
 
                                         {/* Assignment */}
                                         <div className="mt-3 flex gap-2">

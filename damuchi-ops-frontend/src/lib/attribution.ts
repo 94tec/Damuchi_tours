@@ -1,6 +1,6 @@
 // lib/attribution.ts
 const KEY = "attribution";
-const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_AGE_S = 30 * 24 * 60 * 60;
 
 export type Attribution = {
     utmSource?: string;
@@ -13,13 +13,23 @@ export type Attribution = {
 
 const clip = (value: string | null, max: number) => value?.trim().slice(0, max) || undefined;
 
+// A cookie, not localStorage, so www and auth subdomains can both read it.
+const SITE = "kivanasafaris.com";
+const isOurs = (host: string) => host === SITE || host.endsWith(`.${SITE}`);
+
 function read(): Attribution | null {
     try {
-        const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
-        return saved && Date.now() - saved.savedAt < MAX_AGE_MS ? saved.data : null;
+        const match = document.cookie.match(new RegExp(`(?:^|; )${KEY}=([^;]*)`));
+        return match ? JSON.parse(decodeURIComponent(match[1])) : null;
     } catch {
         return null;
     }
+}
+
+function write(data: Attribution) {
+    const domain = isOurs(location.hostname) ? `; Domain=.${SITE}` : "";
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${KEY}=${encodeURIComponent(JSON.stringify(data))}; Max-Age=${MAX_AGE_S}; Path=/; SameSite=Lax${domain}${secure}`;
 }
 
 /** Keeps the first visit, unless a later visit arrives from a tagged link. */
@@ -31,7 +41,7 @@ export function captureAttribution() {
         let referrer: string | undefined;
         if (document.referrer) {
             const url = new URL(document.referrer);
-            if (url.host !== window.location.host) referrer = clip(url.origin, 255);
+            if (!isOurs(url.hostname) && url.host !== window.location.host) referrer = clip(url.origin, 255);
         }
 
         const data: Attribution = {
@@ -42,7 +52,7 @@ export function captureAttribution() {
             referrer,
             landingPage: clip(window.location.pathname, 255),
         };
-        localStorage.setItem(KEY, JSON.stringify({ savedAt: Date.now(), data }));
+        write(data);
     } catch {
         // Tracking must never break the site.
     }
