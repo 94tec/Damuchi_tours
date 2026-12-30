@@ -260,6 +260,46 @@
   to   { transform: scale(1.08); }
 }
 
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  header,
+  footer,
+  nav,
+  button,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  section {
+    break-inside: avoid;
+  }
+
+  input[type="checkbox"] {
+    display: inline-block !important;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  * {
+    box-shadow: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
 /* ── Reduced Motion (covers kv-rise / kv-drift too) ─────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *,
