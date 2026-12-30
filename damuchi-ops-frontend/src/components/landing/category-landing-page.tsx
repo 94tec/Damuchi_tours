@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EnquiryModal } from "@/components/landing/enquiry/enquiry-modal";
 import { DISPLAY, MarketingPage, SHELL } from "@/components/marketing/marketing-page";
 import { TourGrid } from "@/components/tours/tour-grid";
+import { MoreCards } from "./more-cards";
 import { Button } from "@/components/ui/button";
 import type { CategoryConfigMap } from "@/content/category-config";
 import type { TourCategory } from "@/types/tour";
@@ -19,9 +20,6 @@ interface CategoryLandingPageProps {
     /** Omit on the section's own index page. */
     slug?: string;
 }
-
-// Pointed arch, stretched to fit each tile; the stroke keeps its width.
-const TILE_ARCH = "M1 139 V62 C1 34 22 14 50 2 C78 14 99 34 99 62 V139 Z";
 
 export function CategoryLandingPage({
                                         title,
@@ -75,33 +73,12 @@ export function CategoryLandingPage({
                     <h2 id="more-heading" className={`${DISPLAY} text-3xl tracking-tight sm:text-4xl`}>
                         {slug ? `More ${section.label.toLowerCase()}` : `Browse ${section.label.toLowerCase()}`}
                     </h2>
-
-                    <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-                        {others.map(([key, page]) => (
-                            <li key={key}>
-                                <Link
-                                    href={`${section.href}/${key}`}
-                                    className="group relative flex h-full min-h-[11rem] items-end justify-center rounded-b px-5 pb-7 pt-14 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                                >
-                                    <svg
-                                        viewBox="0 0 100 140"
-                                        preserveAspectRatio="none"
-                                        aria-hidden="true"
-                                        className="absolute inset-0 h-full w-full"
-                                    >
-                                        <path
-                                            d={TILE_ARCH}
-                                            vectorEffect="non-scaling-stroke"
-                                            className="fill-transparent stroke-accent/40 transition-colors group-hover:fill-accent/10 group-hover:stroke-accent motion-reduce:transition-none"
-                                        />
-                                    </svg>
-                                    <span className={`${DISPLAY} relative text-balance text-lg leading-snug`}>
-                                        {page.title}
-                                    </span>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
+                    <MoreCards
+                        items={others.map(([key, page]) => ({
+                            href: `${section.href}/${key}`,
+                            title: page.title,
+                        }))}
+                    />
                 </nav>
             )}
 
