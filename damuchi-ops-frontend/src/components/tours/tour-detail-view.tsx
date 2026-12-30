@@ -62,7 +62,7 @@ export function TourDetailView({ tour }: { tour: TourPublic }) {
     }, [tour.id]);
 
     const selected = dates?.find((d) => d.id === selectedId) ?? null;
-    const price = selected?.effectivePrice ?? tour.pricePerPerson;
+    const price = selected?.effectivePrice ?? tour.price;
 
     async function share() {
         const url = window.location.href;

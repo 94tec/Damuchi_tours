@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { authApi } from "@/lib/auth-api";
 import {
     BadgeCheck,
     CheckCircle2,
@@ -16,7 +17,6 @@ import {
     UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
-
 import { useAuthStore } from "@/store/auth-store";
 import { resolveDisplayName, resolveInitials } from "@/lib/user-display";
 
@@ -148,8 +148,33 @@ function IconTile({
 }
 
 export default function ProfilePage() {
+    const setUser = useAuthStore((state) => state.setUser);
+    const accessToken = useAuthStore((state) => state.accessToken);
     const user = useAuthStore((state) => state.user);
     const [showAllPermissions, setShowAllPermissions] = useState(false);
+
+    useEffect(() => {
+        if (!accessToken) return;
+        let cancelled = false;
+
+        authApi
+            .getMyAccess()
+            .then((access) => {
+                if (cancelled) return;
+                setUser({ ...useAuthStore.getState().user, ...access });
+            })
+            .catch(() => {
+                if (!cancelled) toast.error("Couldn't load your permissions.");
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [accessToken, setUser]);
+
+    if (!user) {
+        return <ProfileSkeleton />;
+    }
 
     if (!user) {
         return <ProfileSkeleton />;

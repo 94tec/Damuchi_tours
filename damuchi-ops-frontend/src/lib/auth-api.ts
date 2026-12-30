@@ -1,5 +1,11 @@
 import { apiClient } from "@/lib/api-client";
-import type {  AuthTokens, LoginRequest, RegisterRequest, User } from "@/types/index-types";
+import type {  AuthTokens, LoginRequest, RegisterRequest, User, Role } from "@/types/index-types";
+
+export interface MyAccess {
+  id: string;
+  roles: Role[];
+  permissions: string[];
+}
 
 export interface LoginResponse {
   accessToken: string;
@@ -90,4 +96,10 @@ export const authApi = {
       unwrap<User>(
           apiClient.get("/auth/me")
       ),
+
+  // ============================================================
+  // USER ACCESS
+  // ============================================================
+  getMyAccess: async (): Promise<MyAccess> =>
+      (await apiClient.get<MyAccess>("/me")).data,
 };

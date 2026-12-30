@@ -43,6 +43,7 @@ export interface PaymentClaimPayload {
     paymentDateTime: string;
     payerName?: string;
 }
+export interface OnlineCheckoutStart { paymentId: string; authorizationUrl: string }
 
 export const paymentApi = {
     // ── Customer: manual payment claims (bank transfer / paybill) ──
@@ -99,6 +100,12 @@ export const paymentApi = {
     /** Poll after startMpesaPrompt until the status is no longer PENDING. */
     async mpesaPromptStatus(paymentId: string): Promise<MpesaPromptStatus> {
         const response = await apiClient.get<MpesaPromptStatus>(`/payments/${paymentId}/status`);
+        return response.data;
+    },
+    async startOnlineCheckout(
+        payload: ({ bookingId: string } | { quoteId: string }) & { amount: number },
+    ): Promise<OnlineCheckoutStart> {
+        const response = await apiClient.post<OnlineCheckoutStart>("/payments/online/checkout", payload);
         return response.data;
     },
 

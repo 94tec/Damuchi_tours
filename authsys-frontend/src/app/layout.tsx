@@ -29,6 +29,11 @@ export const metadata: Metadata = {
     template: "%s | Kivana Trails & Safaris Access",
   },
   description: "Secure staff access and tour management portal.",
+  icons: {
+    icon: "/images/kivana-logo.png",
+    shortcut: "/images/kivana-logo.png",
+    apple: "/images/kivana-logo.png",
+  },
   robots: {
     index: false,
     follow: false,

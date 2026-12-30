@@ -1,4 +1,5 @@
-import { Mail, MessageCircle } from "lucide-react";
+import { Mail } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa6";
 
 import { Button } from "@/components/ui/button";
 import { mailtoUrl, whatsappUrl } from "@/lib/contact/contact";
@@ -11,7 +12,7 @@ export interface SupportCardProps {
     className?: string;
 }
 
-/** Contact card used by the enquiry and booking pages. Details live in lib/contact.ts. */
+/** Contact card used by the enquiry and booking pages. Details live in lib/contact/contact.ts. */
 export function SupportCard({
                                 title,
                                 text,
@@ -37,16 +38,26 @@ export function SupportCard({
                 </div>
 
                 <div className={`grid grid-cols-2 gap-2 ${inline ? "sm:flex" : "mt-4"}`}>
-                    <Button variant="outline" size="sm" className="h-10 rounded-xl bg-background" asChild>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-10 gap-2 rounded-xl bg-background hover:border-[#FF6B35]/50 hover:bg-[#FF6B35]/10"
+                        asChild
+                    >
                         <a href={mailtoUrl()}>
-                            <Mail className="h-3.5 w-3.5" />
+                            <Mail className="h-4 w-4 text-[#FF6B35]" aria-hidden="true" />
                             Email us
                         </a>
                     </Button>
 
-                    <Button variant="outline" size="sm" className="h-10 rounded-xl bg-background" asChild>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-10 gap-2 rounded-xl bg-background hover:border-[#25D366]/50 hover:bg-[#25D366]/10"
+                        asChild
+                    >
                         <a href={whatsappUrl()} target="_blank" rel="noreferrer">
-                            <MessageCircle className="h-3.5 w-3.5" />
+                            <FaWhatsapp className="h-4 w-4 text-[#25D366]" aria-hidden="true" />
                             WhatsApp
                         </a>
                     </Button>

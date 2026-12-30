@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Share2, Smartphone } from "lucide-react";
+import { Building2, CreditCard, Share2, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 
 import type { PaymentDetails } from "@/types/trip-types";
 
-type Method = "mpesa" | "bank";
+type Method = "mpesa" | "bank" | "online";
 
 /** Opens the phone's share sheet; copies the details where there isn't one. */
 async function shareBankDetails(details: PaymentDetails, reference: string) {
@@ -36,13 +36,16 @@ async function shareBankDetails(details: PaymentDetails, reference: string) {
     }
 }
 
-/** Two clear choices after a quote is accepted: M-Pesa or bank transfer. */
+/** Choices after a quote is accepted: M-Pesa, bank transfer and, when offered, online checkout. */
 export function PayChoice({
                               mpesaPrompt,
                               hasPaybill,
                               details,
                               reference,
                               renderManual,
+                              onlineCheckout,
+                              onlineUnavailable = false,
+                              onRetryOnline,
                           }: {
     /** The M-Pesa prompt card, or null when the prompt isn't offered. */
     mpesaPrompt: React.ReactNode;
@@ -50,6 +53,11 @@ export function PayChoice({
     details: PaymentDetails | null;
     reference: string;
     renderManual: (channel: "MPESA" | "BANK_TRANSFER") => React.ReactNode;
+    /** The online checkout card, or null when it isn't offered. */
+    onlineCheckout?: React.ReactNode;
+    /** Online checkout was tried and couldn't be reached. */
+    onlineUnavailable?: boolean;
+    onRetryOnline?: () => void;
 }) {
     const [method, setMethod] = useState<Method | null>(null);
     // Once opened, the prompt stays mounted so switching tabs doesn't stop its status check.
@@ -58,6 +66,8 @@ export function PayChoice({
     const mpesaAvailable = !!mpesaPrompt || hasPaybill;
     const hasBank = !!details?.bankAccountNumber;
 
+    const showOnline = !!onlineCheckout || onlineUnavailable;
+
     function choose(next: Method) {
         setMethod(next);
         if (next === "mpesa" && mpesaPrompt) setPromptOpened(true);
@@ -65,10 +75,10 @@ export function PayChoice({
 
     return (
         <div id="payment" className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className={`grid gap-3 ${showOnline ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
                 <Button
                     type="button"
-                    variant={method === "bank" ? "outline" : "accent"}
+                    variant={method === null || method === "mpesa" ? "accent" : "outline"}
                     aria-pressed={method === "mpesa"}
                     disabled={!mpesaAvailable}
                     onClick={() => choose("mpesa")}
@@ -87,6 +97,18 @@ export function PayChoice({
                     <Building2 className="h-4 w-4" />
                     Pay by bank transfer
                 </Button>
+                {showOnline && (
+                    <Button
+                        type="button"
+                        variant={method === "online" ? "accent" : "outline"}
+                        aria-pressed={method === "online"}
+                        onClick={() => choose("online")}
+                        className="h-12 rounded-xl text-sm font-semibold"
+                    >
+                        <CreditCard className="h-4 w-4" />
+                        Pay online
+                    </Button>
+                )}
             </div>
 
             {!mpesaAvailable && details && (
@@ -100,6 +122,17 @@ export function PayChoice({
             )}
 
             {method === "mpesa" && !mpesaPrompt && renderManual("MPESA")}
+
+            {method === "online" && onlineCheckout}
+
+            {method === "online" && onlineUnavailable && (
+                <div role="status" className="space-y-2 text-sm text-muted-foreground">
+                    <p>Online payment isn&apos;t available right now. Please use another option.</p>
+                    <Button type="button" variant="outline" onClick={onRetryOnline} className="h-10 rounded-xl">
+                        Try again
+                    </Button>
+                </div>
+            )}
 
             {method === "bank" && (
                 <>

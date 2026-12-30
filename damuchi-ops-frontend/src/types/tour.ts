@@ -77,7 +77,7 @@ export interface TourPublic {
   difficulty: TourDifficulty;
   durationDays: number;
   maxGroupSize: number;
-  pricePerPerson: number;
+  price: number;
   currency: string;
   coverImageUrl: string | null;
   galleryImages?: string[];

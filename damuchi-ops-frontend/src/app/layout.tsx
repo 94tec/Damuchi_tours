@@ -25,9 +25,9 @@ export const metadata: Metadata = {
     authors: [{ name: "Kivana Trails & Safaris" }],
     robots: { index: true, follow: true, googleBot: { index: true, follow: true } },
     icons: {
-        icon: "/favicon.ico",
-        shortcut: "/favicon-16x16.png",
-        apple: "/apple-touch-icon.png",
+        icon: "/images/kivana-logo.png",
+        shortcut: "/images/kivana-logo.png",
+        apple: "/images/kivana-logo.png",
     },
     manifest: "/site.webmanifest",
     openGraph: {

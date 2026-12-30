@@ -19,6 +19,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PayChoice } from "@/components/payment/pay-choice";
 import { MpesaPromptCard } from "@/components/trip/mpesa-prompt-card";
 import { PayPanel, PaymentHistory } from "@/components/trip/pay-panel";
+import { PayOnlineCard } from "@/components/payment/pay-online-card";
+import { onlineSwitches } from "@/components/payment/payment-options";
 import {
     ENTER,
     HERO_BG,
@@ -102,7 +104,6 @@ function Notice({
 export default function EnquiryPaymentPage() {
     const { id } = useParams<{ id: string }>();
     const router = useRouter();
-    const STK_ENABLED = process.env.NEXT_PUBLIC_MPESA_STK_ENABLED === "true";
 
     const [detail, setDetail] = useState<EnquiryDetailResponse | null>(null);
     const [payments, setPayments] = useState<PaymentSubmissionView[]>([]);
@@ -114,6 +115,8 @@ export default function EnquiryPaymentPage() {
     const [error, setError] = useState<string | null>(null);
     // Keeps the M-Pesa card on screen after success so the customer sees the confirmation.
     const [paidNow, setPaidNow] = useState(false);
+    const sw = onlineSwitches();
+    const [onlineDown, setOnlineDown] = useState(false);
 
     const load = useCallback(
         async (silent = false) => {
@@ -189,7 +192,8 @@ export default function EnquiryPaymentPage() {
 
     // Deposit is in: staff create the booking, and the balance is then paid from it.
     const depositCovered = !!view && view.paid > 0 && view.deposit === 0 && view.due > 0;
-    const offerPrompt = STK_ENABLED && ((payable && !hasPending && !depositCovered) || paidNow);
+    const offerOnline = sw.online && !onlineDown && payable && !hasPending && !depositCovered;
+    const offerPrompt = sw.mpesa && ((payable && !hasPending && !depositCovered) || paidNow);
 
     /* States */
 
@@ -342,8 +346,22 @@ export default function EnquiryPaymentPage() {
                             onSubmitted={() => void load(true)}
                         />
                     );
+
                     // A claim being checked: show it, don't offer a second payment.
                     if (hasPending) return manual("BANK_TRANSFER");
+
+                    const online = offerOnline ? (
+                        <PayOnlineCard
+                            target={{ quoteId: view.quote.id }}
+                            currency={view.currency}
+                            amountDue={view.due}
+                            defaultAmount={view.deposit || view.due}
+                            minAmount={view.deposit}
+                            suggestions={view.suggestions}
+                            onUnavailable={() => setOnlineDown(true)}
+                        />
+                    ) : null;
+
                     return (
                         <PayChoice
                             mpesaPrompt={prompt}
@@ -351,6 +369,9 @@ export default function EnquiryPaymentPage() {
                             details={details}
                             reference={reference}
                             renderManual={manual}
+                            onlineCheckout={online}
+                            onlineUnavailable={onlineDown}
+                            onRetryOnline={() => setOnlineDown(false)}
                         />
                     );
                 })()

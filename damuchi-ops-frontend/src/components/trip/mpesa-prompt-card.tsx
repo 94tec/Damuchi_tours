@@ -38,6 +38,7 @@ export type MpesaPromptCardProps = ({ bookingId: string } | { quoteId: string })
     /** Quick-fill buttons under the amount field. */
     suggestions?: Array<{ label: string; amount: number }>;
     onPaid: () => void;
+    onUnavailable?: () => void;
 };
 
 export function MpesaPromptCard(props: MpesaPromptCardProps) {
@@ -199,6 +200,8 @@ export function MpesaPromptCard(props: MpesaPromptCardProps) {
             poll(result.paymentId);
         } catch (err) {
             setPhase("idle");
+            const status = (err as ApiError & { status?: number })?.status;
+            if (!status || status >= 500) props.onUnavailable?.();
             toast.error(
                 (err as ApiError)?.message || "Couldn't start the M-Pesa payment. Please try again.",
             );
@@ -386,6 +389,7 @@ export function MpesaPromptCard(props: MpesaPromptCardProps) {
                         </Button>
                     </form>
                 )}
+
             </CardContent>
         </Card>
     );
