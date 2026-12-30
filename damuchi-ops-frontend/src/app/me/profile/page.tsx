@@ -157,14 +157,20 @@ export default function ProfilePage() {
         if (!accessToken) return;
         let cancelled = false;
 
-        authApi
-            .getMyAccess()
-            .then((access) => {
+        Promise.allSettled([authApi.getCurrentUser(), authApi.getMyAccess()])
+            .then(([profile, access]) => {
                 if (cancelled) return;
-                setUser({ ...useAuthStore.getState().user, ...access });
-            })
-            .catch(() => {
-                if (!cancelled) toast.error("Couldn't load your permissions.");
+
+                setUser({
+                    ...useAuthStore.getState().user,
+                    ...(profile.status === "fulfilled" ? profile.value : {}),
+                    ...(access.status === "fulfilled"
+                        ? { roles: access.value.roles, permissions: access.value.permissions }
+                        : {}),
+                });
+
+                if (profile.status === "rejected") toast.error("Couldn't load your profile.");
+                if (access.status === "rejected") toast.error("Couldn't load your permissions.");
             });
 
         return () => {

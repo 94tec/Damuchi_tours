@@ -101,5 +101,5 @@ export const authApi = {
   // USER ACCESS
   // ============================================================
   getMyAccess: async (): Promise<MyAccess> =>
-      (await apiClient.get<MyAccess>("/me")).data,
+      (await apiClient.get<MyAccess>("/access/my-permissions")).data,
 };

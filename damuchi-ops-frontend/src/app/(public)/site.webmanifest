@@ -1,0 +1,7 @@
+{
+  "name": "Kivana Trails & Safaris",
+  "short_name": "Kivana",
+  "start_url": "/",
+  "display": "standalone",
+  "icons": [{ "src": "/images/kivana-logo.png", "sizes": "512x512", "type": "image/png" }]
+}
