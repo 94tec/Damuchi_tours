@@ -15,6 +15,7 @@ import type {
     PagedResponse, AcceptQuoteRequest,
     AcceptQuoteResponse
 } from "@/types/enquiry-types";
+import type { WhatsAppEnquiry } from "@/components/landing/enquiry/whatsapp-enquiry-form";
 
 /**
  * Enquiry API client.
@@ -149,6 +150,10 @@ export const enquiryApi = {
         return response.data;
     },
 
+    adminCreateWhatsApp: async (data: WhatsAppEnquiry): Promise<{ id: string }> => {
+        const response = await apiClient.post("/admin/whatsapp-enquiries", data);
+        return response.data;
+    },
     // ── Customer self-service (/api/me/enquiries) ──────────────────────
 
     async myEnquiries(status?: TourEnquiryStatus, page = 0, size = 20): Promise<PagedResponse<EnquirySummaryResponse>> {

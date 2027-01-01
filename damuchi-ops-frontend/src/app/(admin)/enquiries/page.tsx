@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-
+import Link from "next/link";
 import {
     AlertTriangle,
     ArrowRight,
@@ -602,10 +602,18 @@ export default function AdminEnquiriesPage() {
                             : `${totalElements} ${totalElements === 1 ? "enquiry" : "enquiries"} in view`
                 }
                 action={
-                    <Button variant="outline" size="sm" onClick={() => { load(page); loadSummary(); }} disabled={isLoading}>
-                        <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
-                        Refresh
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button size="sm" asChild>
+                            <Link href="/enquiries/whatsapp">
+                                <MessageCircle className="h-3.5 w-3.5" />
+                                WhatsApp enquiry
+                            </Link>
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => { load(page); loadSummary(); }} disabled={isLoading}>
+                            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
+                            Refresh
+                        </Button>
+                    </div>
                 }
             />
 

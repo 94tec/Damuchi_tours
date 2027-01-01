@@ -114,7 +114,7 @@ async function getAnalytics(
     const base = process.env.NEXT_PUBLIC_API_URL ?? "";
 
     const response = await fetch(
-        `${base}/api/admin/analytics/enquiries?days=${days}`,
+        `${base}/admin/analytics/enquiries?days=${days}`,
         {
             credentials: "include",
             signal,
