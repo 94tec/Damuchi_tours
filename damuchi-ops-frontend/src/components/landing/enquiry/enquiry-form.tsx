@@ -27,6 +27,7 @@ import {
     PREFERRED_CONTACT_OPTIONS,
     PREFERRED_CONTACT_LABELS,
 } from "@/lib/validations/enquiry";
+import { EnquiryWhatsAppButton } from "./enquiry-whatsapp-button";
 import type { ApiError } from "@/types/index-types";
 
 import {
@@ -326,6 +327,10 @@ export function EnquiryForm({
                         >
                             Send enquiry
                         </Button>
+                        <EnquiryWhatsAppButton tourName={tourName} getValues={form.getValues} />
+                        <p className="text-center text-[11px] text-muted-foreground">
+                            Opens WhatsApp with your trip details. Press send there to reach us.
+                        </p>
 
                         {!hideTrustNote && (
                             <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground/80">
